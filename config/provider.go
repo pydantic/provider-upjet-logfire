@@ -13,6 +13,7 @@ import (
 	projectCluster "github.com/pydantic/provider-upjet-logfire/config/cluster/project"
 	readTokenCluster "github.com/pydantic/provider-upjet-logfire/config/cluster/readtoken"
 	tokenCluster "github.com/pydantic/provider-upjet-logfire/config/cluster/token"
+	trustPolicyCluster "github.com/pydantic/provider-upjet-logfire/config/cluster/trustpolicy"
 	alertNamespaced "github.com/pydantic/provider-upjet-logfire/config/namespaced/alert"
 	channelNamespaced "github.com/pydantic/provider-upjet-logfire/config/namespaced/channel"
 	dashboardNamespaced "github.com/pydantic/provider-upjet-logfire/config/namespaced/dashboard"
@@ -20,6 +21,7 @@ import (
 	projectNamespaced "github.com/pydantic/provider-upjet-logfire/config/namespaced/project"
 	readTokenNamespaced "github.com/pydantic/provider-upjet-logfire/config/namespaced/readtoken"
 	tokenNamespaced "github.com/pydantic/provider-upjet-logfire/config/namespaced/token"
+	trustPolicyNamespaced "github.com/pydantic/provider-upjet-logfire/config/namespaced/trustpolicy"
 )
 
 const (
@@ -53,6 +55,7 @@ func GetProvider() *ujconfig.Provider {
 		projectCluster.Configure,
 		readTokenCluster.Configure,
 		tokenCluster.Configure,
+		trustPolicyCluster.Configure,
 	} {
 		configure(pc)
 	}
@@ -84,6 +87,7 @@ func GetProviderNamespaced() *ujconfig.Provider {
 		projectNamespaced.Configure,
 		readTokenNamespaced.Configure,
 		tokenNamespaced.Configure,
+		trustPolicyNamespaced.Configure,
 	} {
 		configure(pc)
 	}

@@ -11,6 +11,7 @@ import (
 	gatewayv1alpha1 "github.com/pydantic/provider-upjet-logfire/apis/cluster/gateway/v1alpha1"
 	projectv1alpha1 "github.com/pydantic/provider-upjet-logfire/apis/cluster/project/v1alpha1"
 	tokenv1alpha1 "github.com/pydantic/provider-upjet-logfire/apis/cluster/token/v1alpha1"
+	trustpolicyv1alpha1 "github.com/pydantic/provider-upjet-logfire/apis/cluster/trustpolicy/v1alpha1"
 )
 
 func TestLateInitializationSkipsClearableFields(t *testing.T) {
@@ -24,8 +25,9 @@ func TestLateInitializationSkipsClearableFields(t *testing.T) {
 				"logfire_alert":                   {skipped: []string{"description", "environments", "instance_policy"}, kept: []string{"active", "channel_assignments.schedule_id"}},
 				"logfire_channel":                 {skipped: []string{"config.recipients", "config.url"}, kept: []string{"active", "config.base_url"}},
 				"logfire_gateway_spending_limits": {skipped: []string{"daily_usd", "monthly_usd", "weekly_usd"}},
-				"logfire_gateway_endpoint":        {skipped: []string{"description"}, kept: []string{"providers.weight"}},
+				"logfire_gateway_endpoint":        {skipped: []string{"description", "routing"}, kept: []string{"providers.weight"}},
 				"logfire_read_token":              {kept: []string{"expires_at"}},
+				"logfire_trust_policy":            {skipped: []string{"gateway", "identity_provider", "issuer"}, kept: []string{"active", "allowed_algorithms", "project_id", "token_ttl_seconds"}},
 				"logfire_write_token":             {kept: []string{"expires_at"}},
 			} {
 				ignored := provider.Resources[resource].LateInitializer.IgnoredFields
@@ -87,5 +89,29 @@ func TestGeneratedLateInitialization(t *testing.T) {
 	late(t, token.LateInitialize, `{"expires_at":"2099-12-31T23:59:59Z"}`)
 	if ptr.Deref(token.Spec.ForProvider.ExpiresAt, "") != "2099-12-31T23:59:59Z" {
 		t.Error("write token must keep expires_at, whose change replaces the token")
+	}
+
+	endpoint := &gatewayv1alpha1.Endpoint{}
+	late(t, endpoint.LateInitialize, `{"description":"observed","routing":{"strategy":"smart","groups":{"g":{"targets":[{"provider_id":"p1"}]}}}}`)
+	if e := endpoint.Spec.ForProvider; e.Description != nil || e.Routing != nil {
+		t.Errorf("endpoint copied clearable fields: description %v, routing %+v", e.Description, e.Routing)
+	}
+
+	policy := &trustpolicyv1alpha1.TrustPolicy{}
+	late(t, policy.LateInitialize, `{"active":true,"allowed_algorithms":["RS256"],"gateway":{"cache_enabled":true},
+		"identity_provider":"github","issuer":"https://token.actions.githubusercontent.com",
+		"project_id":"018f45c0-3cab-7b2f-a8f7-8a0b55a7c101","token_ttl_seconds":3600}`)
+	tp := policy.Spec.ForProvider
+	if tp.Gateway != nil || tp.IdentityProvider != nil || tp.Issuer != nil {
+		t.Errorf("trust policy copied clearable/derived fields: gateway %+v, identityProvider %v, issuer %v",
+			tp.Gateway, tp.IdentityProvider, tp.Issuer)
+	}
+	if !ptr.Deref(tp.Active, false) || len(tp.AllowedAlgorithms) != 1 || ptr.Deref(tp.AllowedAlgorithms[0], "") != "RS256" ||
+		ptr.Deref(tp.TokenTTLSeconds, 0) != 3600 {
+		t.Errorf("trust policy must copy defaulted fields, got active=%v algos=%v ttl=%v",
+			tp.Active, tp.AllowedAlgorithms, tp.TokenTTLSeconds)
+	}
+	if ptr.Deref(tp.ProjectID, "") != "018f45c0-3cab-7b2f-a8f7-8a0b55a7c101" {
+		t.Errorf("trust policy must keep project_id, whose change replaces the policy, got %v", tp.ProjectID)
 	}
 }

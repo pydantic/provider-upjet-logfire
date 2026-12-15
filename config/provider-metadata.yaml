@@ -173,11 +173,11 @@ resources:
               terraform import logfire_alert.example "example-project/error-alert"
     logfire_api_key Resource - logfire:
         subCategory: ""
-        description: 'Manages a Logfire API key. Write tokens (project:write_otlp), read tokens (project:read_otlp), gateway keys (project:gateway_proxy), and management keys are all API keys with different scopes. The new key can never exceed the provider credential''s own grant: its scopes must be a subset of the provider api_key scopes, so the provider key needs organization:create_api_key plus every scope it delegates.'
+        description: 'Manages a Logfire API key. Write tokens (project:write_otlp), read tokens (project:read_otlp), gateway keys (project:gateway_proxy), sourcemap keys (project:write_sourcemaps), and management keys are all API keys with different scopes. The new key can never exceed the provider credential''s own grant: its scopes must be a subset of the provider api_key scopes, so the provider key needs organization:create_api_key plus every scope it delegates. When the provider sets organization, the exchanged token carries a fixed scope set (Logfire v2026-11-27.01 or newer).'
         name: logfire_api_key Resource - logfire
         title: logfire_api_key Resource - logfire
         argumentDocs:
-            active: (Boolean) False once the key is disabled. Disable/enable is managed outside Terraform; deleting the resource revokes the key.
+            active: (Boolean) False once the key is disabled. Disable/enable is managed outside the provider; deleting the resource revokes the key.
             all_projects: (Boolean) True for org-wide keys with no project scope.
             cache_enabled: (Boolean) Whether gateway responses are cached. Null inherits the project default.
             created_at: (String) Timestamp when the key was created.
@@ -187,7 +187,7 @@ resources:
             gateway: (Attributes) Gateway per-scope settings for keys with the project:gateway_proxy scope. Updatable in place. Removing the block clears every cap the key carries. (see below for nested schema)
             id: (String) API key identifier. Use this identifier to import an existing key.
             name: (String) Display name for the key. Can be updated in place.
-            project_id: (String) UUID of the project the key is scoped to. Omit for an org-wide key. Changing the project replaces the key. Scopes project:read_otlp, project:write_otlp, and project:gateway_proxy require a project.
+            project_id: (String) UUID of the project the key is scoped to. Omit for an org-wide key. Changing the project replaces the key. Scopes project:read_otlp, project:write_otlp, project:gateway_proxy, and project:write_sourcemaps require a project.
             project_name: (String) Name of the project the key is scoped to, if any.
             scopes: '(Set of String) OAuth scopes granted to the key (for example project:write_otlp). Changing scopes replaces the key: scopes cannot be updated in place.'
             spending_limit_daily: (Number) Maximum gateway spend in whole US dollars per day. Null means no limit.
@@ -351,7 +351,7 @@ resources:
         argumentDocs:
             definition: (String) Dashboard definition JSON payload.
             id: (String) Dashboard UUID assigned by the backend.
-            managed_allow_edits: (Boolean) Whether the Logfire UI and the Logfire MCP server can edit the dashboard. Defaults to false for a new dashboard. A Logfire instance without managed dashboards, or with them turned off, ignores a configured value. Terraform then warns and plans the value again on every run until Logfire applies it. A dashboard created by an earlier provider version stays editable until you set the attribute. Removing the attribute keeps the current value. Set it to true to allow edits again.
+            managed_allow_edits: (Boolean) Whether the Logfire UI and the Logfire MCP server can edit the dashboard. Defaults to false for a new dashboard. A Logfire instance without managed dashboards, or with them turned off, ignores a configured value. The provider then warns and plans the value again on every run until Logfire applies it. A dashboard created by an earlier provider version stays editable until you set the attribute. Removing the attribute keeps the current value. Set it to true to allow edits again.
             name: (String) Dashboard display name.
             project_id: (String) Project UUID used for API paths.
             slug: (String) Dashboard slug used in URLs.
@@ -385,7 +385,7 @@ resources:
             created_at: (String) Timestamp when the application was created.
             environment: (String) Immutable value used to overwrite deployment.environment.name when set.
             id: (String) Frontend application identifier.
-            name: (String) Application name. Logfire overwrites service.name with this value. The API cannot rename an application, so changing this replaces it, unless the new value is its current name in Logfire. After a rename in the Logfire UI, Terraform keeps the configured name and plans no change. Update this value to the new name to follow the rename without a replacement.
+            name: (String) Application name. Logfire overwrites service.name with this value. The API cannot rename an application, so changing this replaces it, unless the new value is its current name in Logfire. After a rename in the Logfire UI, the provider keeps the configured name and plans no change. Update this value to the new name to follow the rename without a replacement.
             project_id: (String) UUID of the project that owns the application.
             service_namespace: (String) Immutable value used to overwrite service.namespace when set.
             token: (String, Sensitive) An active restricted browser token. The provider recovers this value on refresh and import.
@@ -433,11 +433,11 @@ resources:
             - terraform import logfire_frontend_application_token.current "project-id/application-id/token-id"
     logfire_gateway_api_key Resource - logfire:
         subCategory: ""
-        description: Manages a project-scoped AI Gateway API key (project:gateway_proxy scope). Do not confuse this with logfire_gateway_provider, which configures an upstream LLM provider credential. The provider credential needs organization:create_api_key plus project:gateway_proxy delegation; a project-scoped operator key for this is minted from the organization-level API keys page with the project selected.
+        description: Manages a project-scoped AI Gateway API key (project:gateway_proxy scope). Do not confuse this with logfire_gateway_provider, which configures an upstream LLM provider credential. The provider credential needs organization:create_api_key plus project:gateway_proxy delegation; a project-scoped operator key for this is minted from the organization-level API keys page with the project selected. On self-hosted Logfire v2026-11-27.01 or newer, a provider with organization set exchanges its instance:admin key for those scopes automatically.
         name: logfire_gateway_api_key Resource - logfire
         title: logfire_gateway_api_key Resource - logfire
         argumentDocs:
-            active: (Boolean) False once the key is disabled. Disable/enable is managed outside Terraform; deleting the resource revokes the key.
+            active: (Boolean) False once the key is disabled. Disable/enable is managed outside the provider; deleting the resource revokes the key.
             cache_enabled: (Boolean) Whether gateway responses are cached. Null inherits the project default. Can be updated in place; setting it to null restores the default.
             created_at: (String) Timestamp when the key was created.
             description: (String) Free-form description. Can be updated in place; setting it to null clears it.
@@ -462,7 +462,7 @@ resources:
               terraform import 'logfire_gateway_api_key.example' "9f9b2f9e-aaaa-bbbb-cccc-ddddeeeeffff"
     logfire_gateway_endpoint:
         subCategory: ""
-        description: Manages an organization-owned AI Gateway endpoint and the providers it routes to. Requires Growth, Enterprise Cloud, or self-hosted and a token with organization:read_gateway and organization:write_gateway scopes (organization:read and organization:write are also accepted). Endpoints that use built-in providers or more than 100 providers are not supported. Import accepts the endpoint UUID or its organization-unique slug.
+        description: Manages an organization-owned AI Gateway endpoint and the providers it routes to. Requires Growth, Enterprise Cloud, or self-hosted and a token with organization:read_gateway and organization:write_gateway scopes (organization:read and organization:write are also accepted). Endpoints that use built-in providers or more than 100 providers are not supported. Setting routing is in Early Access on Logfire Cloud (disabled on self-hosted instances) and requires the Gateway routing API on the plan and Smart routing enabled for the organization. Import accepts the endpoint UUID or its organization-unique slug.
         name: logfire_gateway_endpoint
         title: logfire_gateway_endpoint Resource - logfire
         examples:
@@ -481,16 +481,102 @@ resources:
                   ],
                   "slug": "default"
                 }
+            - name: chat
+              manifest: |-
+                {
+                  "providers": [
+                    {
+                      "provider_id": "${logfire_gateway_provider.openai.id}"
+                    },
+                    {
+                      "provider_id": "${logfire_gateway_provider.azure_openai.id}"
+                    }
+                  ],
+                  "routing": {
+                    "default": "standard",
+                    "groups": {
+                      "premium": {
+                        "description": "Hard questions",
+                        "targets": [
+                          {
+                            "model": "gpt-5",
+                            "provider_id": "${logfire_gateway_provider.openai.id}"
+                          },
+                          {
+                            "model": "gpt-5",
+                            "provider_id": "${logfire_gateway_provider.azure_openai.id}"
+                          }
+                        ]
+                      },
+                      "standard": {
+                        "targets": [
+                          {
+                            "provider_id": "${logfire_gateway_provider.openai.id}"
+                          }
+                        ]
+                      }
+                    },
+                    "rules": [
+                      {
+                        "group": "premium",
+                        "id": "streaming",
+                        "when": "request.stream"
+                      }
+                    ],
+                    "strategy": "smart"
+                  },
+                  "slug": "chat"
+                }
+            - name: default
+              manifest: |-
+                {
+                  "lifecycle": [
+                    {
+                      "ignore_changes": [
+                        "${routing}"
+                      ]
+                    }
+                  ],
+                  "providers": [
+                    {
+                      "provider_id": "${logfire_gateway_provider.openai.id}"
+                    }
+                  ],
+                  "slug": "default"
+                }
+              references:
+                lifecycle.ignore_changes: routing
         argumentDocs:
             active: (Boolean) Whether the Gateway routes to this provider. Defaults to true.
+            balance: (String) ordered tries the targets in list order. latency prefers the targets with the lowest measured latency and turns health on. The platform value is ordered. Omit it to use the value of group_defaults, then the platform value.
+            circuit_breaker: (Attributes) Circuit breaker. The Gateway stops sending requests to a failing target for a cooldown. The platform value is off. Omit it to use the value of group_defaults, then the platform value. (see below for nested schema)
+            consecutive_failures: (Number) Number of failures in a row, from 1 to 20, that opens the circuit. The platform value is 3.
+            cooldown_seconds: (Number) Seconds, from 5 to 300, that the circuit stays open. The platform value is 30.
             created_at: (String) Timestamp when the endpoint was created.
+            default: (String) Key of groups that serves a request that no rule matches. Omit it to let the endpoint providers serve such a request by priority and weight.
+            degraded_error_rate: (Number) Error rate, greater than 0 and at most 1, at which a target is degraded. It must be lower than unhealthy_error_rate. The platform value is 0.05.
             description: (String) Endpoint description.
+            enabled: (Boolean) Whether the circuit breaker is on. With false, set no other attribute.
+            expose_decision: (Boolean) Whether each routed response carries the pydantic-ai-gateway-routing header, which names the strategy, rule, group, and reason. Every key holder on the endpoint can read it. Defaults to false.
+            group: (String) Key of groups that serves a matched request.
+            group_defaults: (Attributes) Routing options that each group uses unless the group sets its own. (see below for nested schema)
+            groups: (Attributes Map) Target groups by group ID. A group ID starts with a lowercase letter and has at most 64 lowercase letters, digits, underscores, or hyphens. A changed policy has at most 16 groups. A policy that an older Logfire editor saved can read as more groups, and the provider keeps it while routing stays unchanged. (see below for nested schema)
+            health: (Attributes) Live health of the targets. The Gateway skips an unhealthy target. The platform value is off. Omit it to use the value of group_defaults, then the platform value. (see below for nested schema)
             id: (String) Endpoint UUID.
+            model: (String) Model that this target sends, at most 256 UTF-16 code units. Omit it to send the model of the request. Logfire does not check the name.
             priority: (Number) The Gateway tries providers with a higher priority first. Providers with the same priority are tried in a random order that follows their weights. Defaults to 0.
             provider_id: (String) UUID of a logfire_gateway_provider in the same organization.
             providers: (Attributes Set) Complete set of providers the endpoint routes to. A change replaces the whole set in one request. At least one provider must be active. (see below for nested schema)
+            routing: (Attributes) Routing policy of the endpoint. Omit it for weighted routing by provider priority and weight. An omitted routing removes a policy that was made in the Logfire UI. To leave routing to the UI, configure your lifecycle settings to ignore changes to routing. Needs Logfire v2026-12-01.01 or newer. Currently in Early Access on Logfire Cloud (disabled on self-hosted instances). (see below for nested schema)
+            rules: (Attributes List) Ordered list of at most 32 rules. The first rule whose when matches selects its group. Omit it for a policy without rules. (see below for nested schema)
+            session_affinity: (String) none, conversation, or end_user. Keeps the requests of one conversation or one end user on one target. It applies only while health is on or balance is latency. Omit it to use the value of group_defaults, then the platform value.
+            slow_latency_ratio: (Number) Latency ratio, from 1.2 to 10, at which a target counts as slow. The platform value is 2.
             slug: (String) Organization-unique endpoint slug. Changing it replaces the endpoint.
+            strategy: (String) Routing strategy. The only value is smart, which routes by CEL rules.
+            targets: (Attributes List) Ordered fallback chain of 1 to 16 targets. The first target serves the request. Each next target serves it when the target before it fails. (see below for nested schema)
+            unhealthy_error_rate: (Number) Error rate, greater than 0 and at most 1, at which a target is unhealthy. The platform value is 0.25.
             weight: (Number) Positive relative weight among providers with the same priority. Defaults to 1.
+            when: (String) CEL expression over the request, at most 4,096 bytes in UTF-8, for example request.stream. Logfire compiles it at apply time.
         importStatements:
             - |-
               # Import an existing Gateway endpoint by its organization-unique slug, or by its UUID.
@@ -500,6 +586,236 @@ resources:
 
               # By UUID:
               terraform import 'logfire_gateway_endpoint.default' "018f45c0-3cab-7b2f-a8f7-8a0b55a7ed00"
+    logfire_gateway_guardrail_connection:
+        subCategory: ""
+        description: 'Manages an AI Gateway connection to a Presidio service that logfire_gateway_presidio_guardrail resources use. ~> Beta: this resource is backed by a Logfire API in Beta. Its schema and behavior may change in backwards-incompatible ways before general availability. Requires Growth, Enterprise Cloud, or self-hosted and a token with organization:read_gateway and organization:write_gateway scopes (organization:read and organization:write are also accepted). Creating or changing a connection also needs a plan with Presidio guardrails (Enterprise Cloud or self-hosted). Logfire tests an enabled connection before it saves it, so an apply fails while Presidio is unreachable. Import accepts the connection UUID or its organization-unique name.'
+        name: logfire_gateway_guardrail_connection
+        title: logfire_gateway_guardrail_connection Resource - logfire
+        examples:
+            - name: presidio
+              manifest: |-
+                {
+                  "auth_type": "bearer",
+                  "base_url": "https://presidio.example.com",
+                  "bearer_token": "${var.presidio_token}",
+                  "name": "presidio",
+                  "timeout_ms": 3000
+                }
+              references:
+                bearer_token: var.presidio_token
+        argumentDocs:
+            auth_type: '(String) Authentication that Logfire sends to Presidio: none or bearer. Defaults to none.'
+            base_url: (String) Root URL of the Presidio service, for example https://presidio.example.com. Logfire Cloud accepts only public HTTPS addresses. A self-hosted instance also accepts HTTP and private addresses. A change resends bearer_token, because Logfire never sends a stored token to a new address.
+            bearer_token: (String, Sensitive) Bearer token for Presidio. Required when auth_type is bearer, and not allowed otherwise. Changing it rotates the token in place. Logfire never returns this value; the provider retains it in state. External token changes cannot be detected. After import, the next apply sets the configured token.
+            created_at: (String) Timestamp when the connection was created.
+            enabled: (Boolean) Whether the Gateway uses the connection. Defaults to true.
+            guardrail_count: (Number) Number of Presidio guardrails that use the connection.
+            id: (String) Connection UUID.
+            name: (String) Organization-unique connection name. At most 255 characters.
+            timeout_ms: (Number) Timeout of one Presidio request, in milliseconds, from 100 to 10000. Defaults to 2000.
+        importStatements:
+            - |-
+              # Import an existing guardrail connection by its organization-unique name, or by its UUID.
+              #
+              # By name:
+              terraform import 'logfire_gateway_guardrail_connection.presidio' "presidio"
+
+              # By UUID:
+              terraform import 'logfire_gateway_guardrail_connection.presidio' "018f45c0-3cab-7b2f-a8f7-8a0b55a7ed44"
+    logfire_gateway_optimization_rule:
+        subCategory: ""
+        description: 'Manages an AI Gateway optimization rule and the endpoints it applies to. ~> Beta: this resource is backed by a Logfire API in Beta. Its schema and behavior may change in backwards-incompatible ways before general availability. Requires Growth, Enterprise Cloud, or self-hosted and a token with organization:read_gateway and organization:write_gateway scopes (organization:read and organization:write are also accepted). The resource manages user rules and rules installed from the Logfire catalog. On a catalog rule (source is builtin), only enabled and targets can change. Keep every other argument equal to the value that Logfire stores. Import accepts the rule UUID or its organization-unique name.'
+        name: logfire_gateway_optimization_rule
+        title: logfire_gateway_optimization_rule Resource - logfire
+        examples:
+            - name: concise_support
+              manifest: |-
+                {
+                  "category": "verbosity",
+                  "description": "Keep answers on the support endpoint short.",
+                  "instruction": "Answer in at most three sentences unless the user asks for detail.",
+                  "name": "Concise support answers",
+                  "targets": [
+                    {
+                      "endpoint_slug": "${logfire_gateway_endpoint.default.slug}"
+                    },
+                    {
+                      "agent_name": "support-triage",
+                      "endpoint_slug": "${logfire_gateway_endpoint.default.slug}",
+                      "model_pattern": "gpt-5*"
+                    }
+                  ]
+                }
+            - name: concise_support
+              manifest: |-
+                {
+                  "lifecycle": [
+                    {
+                      "replace_triggered_by": [
+                        "${logfire_gateway_endpoint.default.id}"
+                      ]
+                    }
+                  ]
+                }
+              references:
+                lifecycle.replace_triggered_by: logfire_gateway_endpoint.default.id
+        argumentDocs:
+            action: (String) transform appends the instruction to the request. observe records that the rule matched and leaves the request unchanged. Defaults to transform.
+            agent_name: (String) Agent name that the request must carry. Omit it to match every agent.
+            category: (String) Catalog category of the rule. One of prompt_hygiene, tool_use, verbosity, quality, or style.
+            created_at: (String) Timestamp when the rule was created.
+            description: (String) Rule description.
+            enabled: (Boolean) Whether the Gateway applies the rule. Defaults to true.
+            endpoint_slug: (String) Slug of a Gateway endpoint in the same organization, for example logfire_gateway_endpoint.default.slug.
+            failure_mode: (String) What the Gateway does when it cannot evaluate the rule. fail_open skips the rule and serves the request. fail_closed refuses the request. Defaults to fail_open.
+            id: (String) Rule UUID.
+            instruction: (String) Text that a transform rule appends to the message that message_role selects.
+            message_role: (String) Message that the instruction is appended to. system appends to the system prompt and creates one if the request has none. user appends to the final user turn, and the Gateway skips the rule for a request without one. Defaults to system.
+            model_pattern: (String) Model name that the requested model must equal. A * matches any run of characters, so gpt-5* matches gpt-5 and gpt-5-mini. It is not a regular expression. Omit it to match every model.
+            name: (String) Organization-unique rule name, at most 2,048 bytes in UTF-8.
+            priority: (Number) When targets are equally specific, the Gateway applies rules with a higher priority first. Defaults to 100.
+            source: (String) user for a rule created through the provider, the API, or the editor. builtin for a rule installed from the Logfire catalog.
+            system_prompt_pattern: (String) Regular expression that the system prompt must match. Omit it to match every system prompt.
+            targets: (Attributes Set) Complete set of request selectors that the rule applies to, at most 100. A change replaces the whole set. A rule without targets applies to no request. Defaults to an empty set. If an endpoint is deleted, Logfire deletes its targets, and the next plan shows the change. (see below for nested schema)
+            template_slug: (String) Catalog template of a builtin rule. Null for a user rule.
+            trigger_pattern: (String) Regular expression that the request must match for the rule to apply. Omit it to apply the rule to every matching request. Logfire checks that the Gateway can run the pattern.
+        importStatements:
+            - |-
+              # Import an existing Gateway optimization rule by its organization-unique name, or by its UUID.
+              #
+              # By name:
+              terraform import 'logfire_gateway_optimization_rule.concise_support' "Concise support answers"
+
+              # By UUID:
+              terraform import 'logfire_gateway_optimization_rule.concise_support' "018f45c0-3cab-7b2f-a8f7-8a0b55a7ee00"
+    logfire_gateway_prebuilt_guardrail:
+        subCategory: ""
+        description: 'Manages the targets of an AI Gateway prebuilt guardrail, which applies a Logfire guardrail template such as a PII detector. ~> Beta: this resource is backed by a Logfire API in Beta. Its schema and behavior may change in backwards-incompatible ways before general availability. Requires Growth, Enterprise Cloud, or self-hosted and a token with organization:read_gateway and organization:write_gateway scopes (organization:read and organization:write are also accepted). The organization has one configuration per template. Create adopts a configuration that already exists and replaces its targets. Import accepts the template slug.'
+        name: logfire_gateway_prebuilt_guardrail
+        title: logfire_gateway_prebuilt_guardrail Resource - logfire
+        examples:
+            - name: email_addresses
+              manifest: |-
+                {
+                  "targets": [
+                    {
+                      "action": "flag"
+                    }
+                  ],
+                  "template_slug": "pii-email"
+                }
+            - name: credit_cards
+              manifest: |-
+                {
+                  "targets": [
+                    {
+                      "action": "redact",
+                      "endpoint_slug": "${logfire_gateway_endpoint.support.slug}"
+                    },
+                    {
+                      "action": "block",
+                      "endpoint_slug": "${logfire_gateway_endpoint.billing.slug}"
+                    }
+                  ],
+                  "template_slug": "financial-credit-card"
+                }
+            - name: credit_cards
+              manifest: |-
+                {
+                  "lifecycle": [
+                    {
+                      "replace_triggered_by": [
+                        "${logfire_gateway_endpoint.support.id}"
+                      ]
+                    }
+                  ]
+                }
+              references:
+                lifecycle.replace_triggered_by: logfire_gateway_endpoint.support.id
+        argumentDocs:
+            action: '(String) What the Gateway does on a match: observe, flag, redact, or block. Every action other than observe needs a plan with guardrail enforcement.'
+            category: (String) Template category.
+            content: (String) Message text. At most 4000 characters.
+            description: (String) Template description.
+            endpoint_slug: (String) Slug of the endpoint the target applies to, for example logfire_gateway_endpoint.default.slug. Omit it to apply the target to every endpoint.
+            id: (String) Template slug of the configured guardrail.
+            name: (String) Template name.
+            role: '(String) Message role: system, user, assistant, or tool.'
+            sample_messages: (Attributes List) Sample messages that the Logfire UI shows in the guardrail editor. They do not change what the Gateway enforces. If you omit this attribute, the provider keeps the samples stored in Logfire, including samples set in the UI. Set it to [] to remove them. At most 20 messages. (see below for nested schema)
+            targets: (Attributes Set) Complete set of targets. A change replaces the whole set in one request. A target without endpoint_slug has the type all. It applies to every endpoint and cannot be combined with other targets. If an endpoint is deleted, Logfire deletes its targets, and the next plan shows them as a change. (see below for nested schema)
+            template_slug: (String) Slug of the Logfire guardrail template. Logfire validates the slug. Changing it replaces the resource.
+        importStatements:
+            - |-
+              # Import a configured prebuilt guardrail by its template slug.
+              terraform import 'logfire_gateway_prebuilt_guardrail.email_addresses' "pii-email"
+    logfire_gateway_presidio_guardrail:
+        subCategory: ""
+        description: 'Manages an AI Gateway guardrail that detects one entity type through a Presidio logfire_gateway_guardrail_connection. ~> Beta: this resource is backed by a Logfire API in Beta. Its schema and behavior may change in backwards-incompatible ways before general availability. Requires Growth, Enterprise Cloud, or self-hosted and a token with organization:read_gateway and organization:write_gateway scopes (organization:read and organization:write are also accepted). Creating or changing the guardrail also needs a plan with Presidio guardrails (Enterprise Cloud or self-hosted). Regex, Presidio, and prebuilt guardrails share one organization-unique name space. Import accepts the guardrail UUID or its name.'
+        name: logfire_gateway_presidio_guardrail
+        title: logfire_gateway_presidio_guardrail Resource - logfire
+        examples:
+            - name: email_addresses
+              manifest: |-
+                {
+                  "connection_id": "${logfire_gateway_guardrail_connection.presidio.id}",
+                  "entity_type": "EMAIL_ADDRESS",
+                  "language": "en",
+                  "name": "email-addresses",
+                  "on_error": "allow",
+                  "operator": {
+                    "new_value": "\u003cEMAIL\u003e",
+                    "type": "replace"
+                  },
+                  "score_threshold": 0.6,
+                  "targets": [
+                    {
+                      "action": "redact"
+                    }
+                  ]
+                }
+              references:
+                connection_id: logfire_gateway_guardrail_connection.presidio.id
+            - name: email_addresses
+              manifest: |-
+                {
+                  "lifecycle": [
+                    {
+                      "replace_triggered_by": [
+                        "${logfire_gateway_endpoint.support.id}"
+                      ]
+                    }
+                  ]
+                }
+              references:
+                lifecycle.replace_triggered_by: logfire_gateway_endpoint.support.id
+        argumentDocs:
+            action: '(String) What the Gateway does on a match: observe, flag, redact, or block. Every action other than observe needs a plan with guardrail enforcement.'
+            connection_id: (String) UUID of a logfire_gateway_guardrail_connection in the same organization.
+            created_at: (String) Timestamp when the guardrail was created.
+            description: (String) Guardrail description.
+            endpoint_slug: (String) Slug of the endpoint the target applies to, for example logfire_gateway_endpoint.default.slug. Omit it to apply the target to every endpoint.
+            entity_type: (String) Presidio entity type to detect, for example EMAIL_ADDRESS or CREDIT_CARD.
+            id: (String) Presidio guardrail UUID.
+            inactive_reason: (String) Why the guardrail is not active, or null when it is active.
+            language: (String) Language code that Presidio analyzes the text in, for example en.
+            name: (String) Organization-unique guardrail name. At most 255 characters.
+            new_value: (String) Replacement text. Required when type is replace, and not allowed otherwise.
+            on_error: '(String) What the Gateway does when Presidio fails or times out: allow passes the request through, and block refuses it.'
+            operator: (Attributes) How Presidio anonymizes a detected entity when the action is redact. If you omit it, Presidio replaces the entity with its type name. (see below for nested schema)
+            sample_texts: (List of String) Sample texts that the Logfire UI shows in the guardrail editor. They do not change what the Gateway enforces. If you omit this attribute, the provider keeps the samples stored in Logfire, including samples set in the UI. Set it to [] to remove them. At most 20 texts of at most 4000 characters each.
+            score_threshold: (Number) Minimum Presidio confidence score, from 0 to 1, for a detection to count.
+            status: '(String) Whether the Gateway runs the guardrail: active, inactive, or error. It can change outside the provider, for example when the connection is disabled.'
+            targets: (Attributes Set) Complete set of targets. A change replaces the whole set in one request. A target without endpoint_slug has the type all. It applies to every endpoint and cannot be combined with other targets. If an endpoint is deleted, Logfire deletes its targets, and the next plan shows them as a change. (see below for nested schema)
+            type: (String) redact removes the entity. replace puts new_value in its place.
+        importStatements:
+            - |-
+              # Import an existing Presidio guardrail by its organization-unique name, or by its UUID.
+              #
+              # By name:
+              terraform import 'logfire_gateway_presidio_guardrail.email_addresses' "email-addresses"
+
+              # By UUID:
+              terraform import 'logfire_gateway_presidio_guardrail.email_addresses' "018f45c0-3cab-7b2f-a8f7-8a0b55a7ed66"
     logfire_gateway_project_spending_limits:
         subCategory: ""
         description: Manages the AI Gateway spending limits of one project. When the project goes over a limit, the Gateway blocks every credential in the project until the window resets. Requires a plan that includes the AI Gateway and a token with organization:read_gateway and organization:write_gateway scopes (organization:read and organization:write are also accepted).
@@ -571,7 +887,7 @@ resources:
                   "vendor": "google-vertex"
                 }
         argumentDocs:
-            api_key: (String, Sensitive) Upstream API key. For google-vertex, the service account key JSON. Changing it rotates the credential in place. Logfire never returns this value; Terraform retains it in state. External credential changes cannot be detected. After import, the next apply sets the configured key.
+            api_key: (String, Sensitive) Upstream API key. For google-vertex, the service account key JSON. Changing it rotates the credential in place. Logfire never returns this value; the provider retains it in state. External credential changes cannot be detected. After import, the next apply sets the configured key.
             bedrock_api: '(String) Bedrock API variant: runtime or mantle. Required only for bedrock; can be updated in place.'
             bedrock_region: (String) AWS region used to derive the Bedrock endpoint, for example us-east-1. Required only for bedrock; can be updated in place.
             created_at: (String) Timestamp when the provider was created.
@@ -593,6 +909,85 @@ resources:
 
               # By UUID:
               terraform import 'logfire_gateway_provider.openai' "018f45c0-3cab-7b2f-a8f7-8a0b55a7ed11"
+    logfire_gateway_regex_guardrail:
+        subCategory: ""
+        description: 'Manages an AI Gateway guardrail that matches a custom regular expression. ~> Beta: this resource is backed by a Logfire API in Beta. Its schema and behavior may change in backwards-incompatible ways before general availability. Requires Growth, Enterprise Cloud, or self-hosted and a token with organization:read_gateway and organization:write_gateway scopes (organization:read and organization:write are also accepted). Regex, Presidio, and prebuilt guardrails share one organization-unique name space. Import accepts the guardrail UUID or its name.'
+        name: logfire_gateway_regex_guardrail
+        title: logfire_gateway_regex_guardrail Resource - logfire
+        examples:
+            - name: order_ids
+              manifest: |-
+                {
+                  "description": "Internal order numbers.",
+                  "flags": "i",
+                  "name": "order-ids",
+                  "pattern": "ORD-[0-9]{6}",
+                  "sample_messages": [
+                    {
+                      "content": "Where is my order ORD-123456?",
+                      "role": "user"
+                    }
+                  ],
+                  "targets": [
+                    {
+                      "action": "redact",
+                      "endpoint_slug": "${logfire_gateway_endpoint.support.slug}"
+                    }
+                  ]
+                }
+            - name: order_ids
+              manifest: |-
+                {
+                  "lifecycle": [
+                    {
+                      "replace_triggered_by": [
+                        "${logfire_gateway_endpoint.support.id}"
+                      ]
+                    }
+                  ]
+                }
+              references:
+                lifecycle.replace_triggered_by: logfire_gateway_endpoint.support.id
+        argumentDocs:
+            action: '(String) What the Gateway does on a match: observe, flag, redact, or block. Every action other than observe needs a plan with guardrail enforcement.'
+            content: (String) Message text. At most 20000 characters.
+            created_at: (String) Timestamp when the guardrail was created.
+            description: (String) Guardrail description. At most 1000 characters.
+            endpoint_slug: (String) Slug of the endpoint the target applies to, for example logfire_gateway_endpoint.default.slug. Omit it to apply the target to every endpoint.
+            flags: (String) Regular expression flags, any of g, i, m, and s. Defaults to no flags.
+            id: (String) Regex guardrail UUID.
+            name: (String) Organization-unique guardrail name. At most 255 characters.
+            pattern: (String) Regular expression that the Gateway matches against request messages. At most 1000 characters. Logfire refuses a pattern that the Gateway engine cannot compile.
+            role: '(String) Message role: system, user, assistant, or tool.'
+            sample_messages: (Attributes List) Sample messages that the Logfire UI shows in the guardrail editor. They do not change what the Gateway enforces. If you omit this attribute, the provider keeps the samples stored in Logfire, including samples set in the UI. Set it to [] to remove them. At most 50 messages. (see below for nested schema)
+            targets: (Attributes Set) Complete set of targets. A change replaces the whole set in one request. A target without endpoint_slug has the type all. It applies to every endpoint and cannot be combined with other targets. If an endpoint is deleted, Logfire deletes its targets, and the next plan shows them as a change. (see below for nested schema)
+        importStatements:
+            - |-
+              # Import an existing regex guardrail by its organization-unique name, or by its UUID.
+              #
+              # By name:
+              terraform import 'logfire_gateway_regex_guardrail.order_ids' "order-ids"
+
+              # By UUID:
+              terraform import 'logfire_gateway_regex_guardrail.order_ids' "018f45c0-3cab-7b2f-a8f7-8a0b55a7ed55"
+    logfire_gateway_settings:
+        subCategory: ""
+        description: Manages whether the AI Gateway is enabled for the organization. New Logfire organizations start with the AI Gateway disabled. Requires a Growth or Enterprise Cloud plan, or a self-hosted deployment (Logfire v2026-11-27.01 or newer), and a token with organization:read_gateway (organization:read is also accepted; older self-hosted deployments before v2026-12-09.01 fall back to GET /api/v1/organization/ and require organization:read) to read and organization:write_gateway (organization:write is also accepted) to write. Works with both a direct organization API key and an instance:admin key through the provider organization setting.
+        name: logfire_gateway_settings
+        title: logfire_gateway_settings Resource - logfire
+        examples:
+            - name: this
+              manifest: |-
+                {
+                  "enabled": true
+                }
+        argumentDocs:
+            enabled: (Boolean) Whether the AI Gateway is enabled for the organization. Set to true to switch the AI Gateway on, or false to switch it off.
+            id: (String) Always organization.
+        importStatements:
+            - |-
+              # The organization has one AI Gateway settings object, so the import ID is always "organization".
+              terraform import 'logfire_gateway_settings.this' "organization"
     logfire_gateway_spending_limits:
         subCategory: ""
         description: Manages the AI Gateway spending limits of the organization. An organization limit caps the Gateway spend of every project and credential in the organization. Requires a plan that includes the AI Gateway and a token with organization:read_gateway and organization:write_gateway scopes (organization:read and organization:write are also accepted).
@@ -685,7 +1080,6 @@ resources:
         argumentDocs:
             ai_enabled: (Boolean) Whether AI features are enabled.
             avatar: (String) Avatar URL.
-            billing_email: (String, Deprecated) Logfire no longer stores a billing email for an organization. The provider does not send this value to Logfire and keeps the configured value only in state. It will be removed in v0.4.0.
             created_at: (String) Timestamp when the organization was created.
             deletion_protection: (Boolean) Prevents accidental destroy when true (defaults to true). Set to false and apply before deleting this resource.
             description: (String) Organization description.
@@ -723,7 +1117,7 @@ resources:
             description: (String) Project description.
             id: (String) Opaque backend project ID (not the slug).
             name: (String) Project name/slug. Must be unique within the organization.
-            organization: (String) Organization name. Defaults to the provider organization, else the organization of the provider credential. Setting it acts in that organization through the instance-admin token exchange (self-hosted only). Changing it replaces the project when the new name is another existing organization than organization_id. Logfire cannot move a project between organizations, so a replacement deletes the project with all its data and creates an empty project. Set lifecycle { prevent_destroy = true } to block it. A new name for the same organization, a name that is not known yet, or a name the instance does not list yet updates in place. After an organization is renamed, a refresh updates this value.
+            organization: (String) Organization name. Defaults to the provider organization, else the organization of the provider credential. Setting it acts in that organization through the instance-admin token exchange (self-hosted only). Changing it replaces the project when the new name is another existing organization than organization_id. Logfire cannot move a project between organizations, so a replacement deletes the project with all its data and creates an empty project. Enable destroy protection on the resource to block it. A new name for the same organization, a name that is not known yet, or a name the instance does not list yet updates in place. After an organization is renamed, a refresh updates this value.
             organization_id: (String) ID of the organization that the project is in. Set when the project is in a named organization, through the organization argument or the provider organization. Null for a project in the organization of the credential.
             visibility: (String) Project visibility (public or private).
         importStatements:
@@ -732,7 +1126,7 @@ resources:
               terraform import logfire_project.example "acme/example-project"
     logfire_read_token:
         subCategory: ""
-        description: 'Manages a Logfire read token. Equivalent to logfire_api_key with scopes ["project:read_otlp"]. Creating it requires the project:read_token scope on a credential that can reach the project. Import is not supported: the API returns the token value only at creation, so an imported token could never reproduce its secret in state. Recreate a token with Terraform to adopt it.'
+        description: 'Manages a Logfire read token. Equivalent to logfire_api_key with scopes ["project:read_otlp"]. Creating it requires the project:read_token scope on a credential that can reach the project. Import is not supported: the API returns the token value only at creation, so an imported token could never reproduce its secret in state. Recreate a token with the provider to adopt it.'
         name: logfire_read_token
         title: logfire_read_token Resource - logfire
         examples:
@@ -1251,7 +1645,7 @@ resources:
                     }
         argumentDocs:
             alert_id: (String) ID of the tier's alert. Null only for an SLO created before Logfire kept all three tier alerts, when the tier could not fire at the SLO's target. The provider then plans an update of the SLO, even when no attribute changed, and that update creates the missing alert.
-            alerts: '(Attributes) The SLO''s burn-rate alerts, one per tier: fast and medium (severity page) and slow (severity ticket). Each alert exists as long as the SLO does. Configure channel_assignments on the tiers whose delivery Terraform should manage. A tier that is not configured is not sent and not managed: the provider reports its current channels and never changes them. Setting channel_assignments needs Logfire v2026-09-23.01 or newer. An older release does not apply them, so the provider fails the apply with an error. alerts is null when the Logfire release does not return the SLO''s alerts. (see below for nested schema)'
+            alerts: '(Attributes) The SLO''s burn-rate alerts, one per tier: fast and medium (severity page) and slow (severity ticket). Each alert exists as long as the SLO does. Configure channel_assignments on the tiers whose delivery the provider should manage. A tier that is not configured is not sent and not managed: the provider reports its current channels and never changes them. Setting channel_assignments needs Logfire v2026-09-23.01 or newer. An older release does not apply them, so the provider fails the apply with an error. alerts is null when the Logfire release does not return the SLO''s alerts. (see below for nested schema)'
             bad_query: (String) SQL boolean expression selecting the bad events counted by the SLO. Required for every mode except metric_aggregation = "histogram_threshold", which uses threshold and comparison instead.
             channel_assignments: (Attributes Set) Channels of this tier's alert, each with an optional delivery schedule. The provider writes the value to the alert on create, and on update when it differs from what the alert has. It is read back from the alert, so a change made on the Logfire alerts page shows as drift. Set it to [] to remove every channel. It is the same type as logfire_alert.channel_assignments. (see below for nested schema)
             channel_id: (String) ID of the logfire_channel to notify.
@@ -1279,9 +1673,77 @@ resources:
             - |-
               # Import by project name and SLO name.
               terraform import logfire_slo.example "example-project/payments-availability"
+    logfire_trust_policy:
+        subCategory: ""
+        description: Manages an OIDC trust policy (Beta) that lets external workloads exchange OIDC tokens for short-lived Logfire access tokens. Requires an Enterprise Cloud plan or a self-hosted Logfire v2026-12-15.01 or newer deployment, and a direct organization or project API key (not an OAuth token) with organization:read_trust_policy to read, organization:write_trust_policy to write, and every scope granted by the policy. Changing identity_provider, issuer, claims, allowed_algorithms, or scopes, or deactivating or deleting the policy, revokes its live workload tokens.
+        name: logfire_trust_policy
+        title: logfire_trust_policy Resource - logfire
+        examples:
+            - name: github_actions
+              manifest: |-
+                {
+                  "claims": {
+                    "ref": "refs/heads/main",
+                    "repository": "acme/api",
+                    "repository_owner_id": "12345678"
+                  },
+                  "identity_provider": "github",
+                  "name": "github-actions-ci",
+                  "project_id": "${logfire_project.example.id}",
+                  "scopes": [
+                    "project:write_otlp"
+                  ],
+                  "token_ttl_seconds": 1800
+                }
+              references:
+                project_id: logfire_project.example.id
+            - name: workload_gateway
+              manifest: |-
+                {
+                  "allowed_algorithms": [
+                    "RS256",
+                    "ES256"
+                  ],
+                  "claims": {
+                    "sub": "system:serviceaccount:prod:assistant"
+                  },
+                  "gateway": {
+                    "cache_enabled": true,
+                    "spending_limit_daily": 50,
+                    "spending_limit_monthly": 500
+                  },
+                  "issuer": "https://oidc.example.com",
+                  "name": "prod-gateway-workload",
+                  "project_id": "${logfire_project.example.id}",
+                  "scopes": [
+                    "project:gateway_proxy"
+                  ]
+                }
+              references:
+                project_id: logfire_project.example.id
+        argumentDocs:
+            active: (Boolean) Whether the policy matches workload tokens. Defaults to true. Deactivating a policy revokes its live workload tokens.
+            allowed_algorithms: (Set of String) Asymmetric JWS algorithms that the issuer may use to sign workload tokens. Defaults to ["RS256"].
+            cache_enabled: (Boolean) Whether gateway responses are cached. Null inherits the project default.
+            claims: (Map of String) Exact-match OIDC claims that the workload token must carry besides iss (for example repository and repository_owner_id for GitHub Actions, or sub for GCP/SPIFFE). Set iss through the issuer attribute instead of claims. Claim keys must be lowercase without leading or trailing whitespace, claim values must not have leading or trailing whitespace, and GitHub (repository, repository_owner, environment, event_name) and GCP (email) values must be lowercase because Logfire normalizes them.
+            created_at: (String) Timestamp when the trust policy was created.
+            gateway: (Attributes) AI Gateway per-scope settings for policies that grant project:gateway_proxy. Updatable in place; note that existing spending caps cannot be removed while project:gateway_proxy remains in scopes. (see below for nested schema)
+            id: (String) Trust policy UUID. Use this identifier to import an existing trust policy.
+            identity_provider: (String) Workload identity provider preset (github, gcp, aws, gitlab, or spiffe). Omit for a generic OIDC issuer. For github and gcp, the issuer URL is populated automatically when issuer is omitted.
+            issuer: (String) HTTPS iss claim that the workload token must carry, without leading or trailing whitespace. Required unless identity_provider is github or gcp, which populate the issuer URL automatically.
+            name: (String) Display name for the trust policy, unique within the organization. Can be updated in place.
+            project_id: (String) Lowercase UUID of the project that minted workload tokens are bound to. Omit to allow tokens across every project. Changing this attribute replaces the trust policy.
+            scopes: (Set of String) OAuth scopes that minted workload tokens may carry at most (for example project:write_otlp). Can be updated in place; changing scopes revokes live tokens issued by this policy.
+            spending_limit_daily: (Number) Maximum gateway spend in whole US dollars per day. Null means no limit.
+            spending_limit_monthly: (Number) Maximum gateway spend in whole US dollars per month. Null means no limit.
+            spending_limit_total: (Number) Maximum lifetime gateway spend in whole US dollars. Null means no limit.
+            spending_limit_weekly: (Number) Maximum gateway spend in whole US dollars per week. Null means no limit.
+            token_ttl_seconds: (Number) Lifetime of minted workload tokens in seconds (60 to 86400). Defaults to 3600.
+        importStatements:
+            - terraform import logfire_trust_policy.example "018f45c0-3cab-7b2f-a8f7-8a0b55a7c101"
     logfire_write_token:
         subCategory: ""
-        description: 'Manages a Logfire write token. Equivalent to logfire_api_key with scopes ["project:write_otlp"]. Creating it requires the project:write_token scope on a credential that can reach the project. Import is not supported: the API returns the token value only at creation, so an imported token could never reproduce its secret in state. Recreate a token with Terraform to adopt it.'
+        description: 'Manages a Logfire write token. Equivalent to logfire_api_key with scopes ["project:write_otlp"]. Creating it requires the project:write_token scope on a credential that can reach the project. Import is not supported: the API returns the token value only at creation, so an imported token could never reproduce its secret in state. Recreate a token with the provider to adopt it.'
         name: logfire_write_token
         title: logfire_write_token Resource - logfire
         examples:

@@ -15,6 +15,7 @@ var ExternalNameConfigs = map[string]config.ExternalName{
 	"logfire_gateway_spending_limits":         config.IdentifierFromProvider,
 	"logfire_project":                         config.IdentifierFromProvider,
 	"logfire_read_token":                      config.IdentifierFromProvider,
+	"logfire_trust_policy":                    config.IdentifierFromProvider,
 	"logfire_write_token":                     config.IdentifierFromProvider,
 }
 

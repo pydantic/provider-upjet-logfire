@@ -16,6 +16,7 @@ import (
 	v1alpha1gateway "github.com/pydantic/provider-upjet-logfire/apis/cluster/gateway/v1alpha1"
 	v1alpha1project "github.com/pydantic/provider-upjet-logfire/apis/cluster/project/v1alpha1"
 	v1alpha1token "github.com/pydantic/provider-upjet-logfire/apis/cluster/token/v1alpha1"
+	v1alpha1trustpolicy "github.com/pydantic/provider-upjet-logfire/apis/cluster/trustpolicy/v1alpha1"
 	v1alpha1cluster "github.com/pydantic/provider-upjet-logfire/apis/cluster/v1alpha1"
 	v1beta1 "github.com/pydantic/provider-upjet-logfire/apis/cluster/v1beta1"
 )
@@ -29,6 +30,7 @@ func init() {
 		v1alpha1gateway.SchemeBuilder.AddToScheme,
 		v1alpha1project.SchemeBuilder.AddToScheme,
 		v1alpha1token.SchemeBuilder.AddToScheme,
+		v1alpha1trustpolicy.SchemeBuilder.AddToScheme,
 		v1alpha1cluster.SchemeBuilder.AddToScheme,
 		v1beta1.SchemeBuilder.AddToScheme,
 	)
