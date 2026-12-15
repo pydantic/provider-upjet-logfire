@@ -85,8 +85,8 @@ spec:
                     type: string
                   managedAllowEdits:
                     description: |-
-                      (Boolean) Whether the Logfire UI and the Logfire MCP server can edit the dashboard. Defaults to false for a new dashboard. A Logfire instance without managed dashboards, or with them turned off, ignores a configured value. A dashboard created by an earlier provider version stays editable until you set the attribute. Removing the attribute keeps the current value. Set it to true to allow edits again.
-                      Whether the Logfire UI and the Logfire MCP server can edit the dashboard. Defaults to `false` for a new dashboard. A Logfire instance without managed dashboards, or with them turned off, ignores a configured value. A dashboard created by an earlier provider version stays editable until you set the attribute. Removing the attribute keeps the current value. Set it to `true` to allow edits again.
+                      (Boolean) Whether the Logfire UI and the Logfire MCP server can edit the dashboard. Defaults to false for a new dashboard. A Logfire instance without managed dashboards, or with them turned off, ignores a configured value. The provider then warns and plans the value again on every run until Logfire applies it. A dashboard created by an earlier provider version stays editable until you set the attribute. Removing the attribute keeps the current value. Set it to true to allow edits again.
+                      Whether the Logfire UI and the Logfire MCP server can edit the dashboard. Defaults to `false` for a new dashboard. A Logfire instance without managed dashboards, or with them turned off, ignores a configured value. The provider then warns and plans the value again on every run until Logfire applies it. A dashboard created by an earlier provider version stays editable until you set the attribute. Removing the attribute keeps the current value. Set it to `true` to allow edits again.
                     type: boolean
                   name:
                     description: |-
@@ -198,8 +198,8 @@ spec:
                     type: string
                   managedAllowEdits:
                     description: |-
-                      (Boolean) Whether the Logfire UI and the Logfire MCP server can edit the dashboard. Defaults to false for a new dashboard. A Logfire instance without managed dashboards, or with them turned off, ignores a configured value. A dashboard created by an earlier provider version stays editable until you set the attribute. Removing the attribute keeps the current value. Set it to true to allow edits again.
-                      Whether the Logfire UI and the Logfire MCP server can edit the dashboard. Defaults to `false` for a new dashboard. A Logfire instance without managed dashboards, or with them turned off, ignores a configured value. A dashboard created by an earlier provider version stays editable until you set the attribute. Removing the attribute keeps the current value. Set it to `true` to allow edits again.
+                      (Boolean) Whether the Logfire UI and the Logfire MCP server can edit the dashboard. Defaults to false for a new dashboard. A Logfire instance without managed dashboards, or with them turned off, ignores a configured value. The provider then warns and plans the value again on every run until Logfire applies it. A dashboard created by an earlier provider version stays editable until you set the attribute. Removing the attribute keeps the current value. Set it to true to allow edits again.
+                      Whether the Logfire UI and the Logfire MCP server can edit the dashboard. Defaults to `false` for a new dashboard. A Logfire instance without managed dashboards, or with them turned off, ignores a configured value. The provider then warns and plans the value again on every run until Logfire applies it. A dashboard created by an earlier provider version stays editable until you set the attribute. Removing the attribute keeps the current value. Set it to `true` to allow edits again.
                     type: boolean
                   name:
                     description: |-
@@ -405,8 +405,8 @@ spec:
                     type: string
                   managedAllowEdits:
                     description: |-
-                      (Boolean) Whether the Logfire UI and the Logfire MCP server can edit the dashboard. Defaults to false for a new dashboard. A Logfire instance without managed dashboards, or with them turned off, ignores a configured value. A dashboard created by an earlier provider version stays editable until you set the attribute. Removing the attribute keeps the current value. Set it to true to allow edits again.
-                      Whether the Logfire UI and the Logfire MCP server can edit the dashboard. Defaults to `false` for a new dashboard. A Logfire instance without managed dashboards, or with them turned off, ignores a configured value. A dashboard created by an earlier provider version stays editable until you set the attribute. Removing the attribute keeps the current value. Set it to `true` to allow edits again.
+                      (Boolean) Whether the Logfire UI and the Logfire MCP server can edit the dashboard. Defaults to false for a new dashboard. A Logfire instance without managed dashboards, or with them turned off, ignores a configured value. The provider then warns and plans the value again on every run until Logfire applies it. A dashboard created by an earlier provider version stays editable until you set the attribute. Removing the attribute keeps the current value. Set it to true to allow edits again.
+                      Whether the Logfire UI and the Logfire MCP server can edit the dashboard. Defaults to `false` for a new dashboard. A Logfire instance without managed dashboards, or with them turned off, ignores a configured value. The provider then warns and plans the value again on every run until Logfire applies it. A dashboard created by an earlier provider version stays editable until you set the attribute. Removing the attribute keeps the current value. Set it to `true` to allow edits again.
                     type: boolean
                   name:
                     description: |-

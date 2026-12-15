@@ -13,9 +13,10 @@ The current provider surface is intentionally small:
 - `ProjectSpendingLimits`
 - `ReadToken`
 - `SpendingLimits`
+- `TrustPolicy`
 - `WriteToken`
 
-The package bundles `terraform-provider-logfire` v0.3.1. The embedded Terraform
+The package bundles `terraform-provider-logfire` v0.4.1. The embedded Terraform
 provider makes the API calls and verifies the Logfire TLS certificate, so its
 release version and Go toolchain matter. `make verify-native-provider` checks the
 minimum Go version.
@@ -69,6 +70,8 @@ becomes ready. The key needs the scopes of the kinds you manage, as listed in th
 
 On a self-hosted instance running Logfire v2026-06-25.01 or newer,
 `organization` lets one instance-admin API key act in the named organization.
+(`TrustPolicy` requires a direct organization or project API key rather than an
+exchanged token, so do not use `organization` with `TrustPolicy`.)
 Point each organization's resources at their own `ProviderConfig`. That includes
 tokens, alerts, and the other resources inside a project, which use their own
 `ProviderConfig` and not their project's. A `Project` can also set
@@ -118,7 +121,8 @@ Resources follow Terraform's semantics, with these points to know:
 
 - Removing an optional field from the spec clears it in Logfire, or fails if the
   object needs it, such as a webhook channel's `url`. A token's
-  `expiresAt` keeps its current value instead. A field with a Logfire default,
+  `expiresAt` and a `TrustPolicy`'s `projectId` keep their current value
+  instead. A field with a Logfire default,
   such as `active` or `visibility`, keeps a non-default value but returns to the
   default from `false`, so set such a field rather than removing it.
 - The first reconcile of an imported object clears any optional value the spec

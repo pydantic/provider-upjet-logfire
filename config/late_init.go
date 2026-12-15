@@ -12,8 +12,9 @@ import (
 // late-initialization: a field removed from the spec keeps its current value
 // instead of planning a replacement that fails.
 var replacedOnChange = map[string]map[string]bool{
-	"logfire_read_token":  {"expires_at": true},
-	"logfire_write_token": {"expires_at": true},
+	"logfire_read_token":   {"expires_at": true},
+	"logfire_trust_policy": {"project_id": true},
+	"logfire_write_token":  {"expires_at": true},
 }
 
 // renamedInLogfire lists, per resource, the optional computed fields whose
@@ -25,6 +26,15 @@ var renamedInLogfire = map[string]map[string]bool{
 	"logfire_project": {"organization": true},
 }
 
+// derivedFromOtherField lists, per resource, optional computed fields whose
+// value Terraform derives from another attribute when omitted. Copying the
+// derived value into the spec would leave a stale value behind if the
+// controlling attribute changes later (for example switching a TrustPolicy's
+// identityProvider from github to gcp).
+var derivedFromOtherField = map[string]map[string]bool{
+	"logfire_trust_policy": {"issuer": true},
+}
+
 // LateInitializeComputedOnly stops late-initialization from copying optional
 // fields that have no server-side default into the spec. Otherwise a field
 // removed from the spec is copied back from the observed resource and never
@@ -34,12 +44,13 @@ func LateInitializeComputedOnly() ujconfig.ResourceOption {
 	return func(r *ujconfig.Resource) {
 		keep := replacedOnChange[r.Name]
 		renamed := renamedInLogfire[r.Name]
+		derived := derivedFromOtherField[r.Name]
 		var ignored []string
 		var walk func(prefix string, fields map[string]*schema.Schema)
 		walk = func(prefix string, fields map[string]*schema.Schema) {
 			for name, s := range fields {
 				path := prefix + name
-				if (s.Optional && !s.Computed && !keep[path]) || renamed[path] {
+				if (s.Optional && !s.Computed && !keep[path]) || renamed[path] || derived[path] {
 					ignored = append(ignored, path)
 					continue
 				}

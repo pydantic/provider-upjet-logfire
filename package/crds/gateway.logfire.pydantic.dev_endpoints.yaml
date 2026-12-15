@@ -39,7 +39,10 @@ spec:
           Cloud, or self-hosted and a token with organization:read_gateway and organization:write_gateway
           scopes (organization:read and organization:write are also accepted). Endpoints
           that use built-in providers or more than 100 providers are not supported.
-          Import accepts the endpoint UUID or its organization-unique slug.
+          Setting routing is in Early Access on Logfire Cloud (disabled on self-hosted
+          instances) and requires the Gateway routing API on the plan and Smart routing
+          enabled for the organization. Import accepts the endpoint UUID or its organization-unique
+          slug.
         properties:
           apiVersion:
             description: |-
@@ -110,6 +113,213 @@ spec:
                           type: number
                       type: object
                     type: array
+                  routing:
+                    description: 12-01.01 or newer. Currently in Early Access on Logfire
+                      Cloud (disabled on self-hosted instances). (see below for nested
+                      schema)
+                    properties:
+                      default:
+                        description: |-
+                          (String) Key of groups that serves a request that no rule matches. Omit it to let the endpoint providers serve such a request by priority and weight.
+                          Key of `groups` that serves a request that no rule matches. Omit it to let the endpoint providers serve such a request by `priority` and `weight`.
+                        type: string
+                      exposeDecision:
+                        description: |-
+                          ai-gateway-routing header, which names the strategy, rule, group, and reason. Every key holder on the endpoint can read it. Defaults to false.
+                          Whether each routed response carries the `pydantic-ai-gateway-routing` header, which names the strategy, rule, group, and reason. Every key holder on the endpoint can read it. Defaults to `false`.
+                        type: boolean
+                      groupDefaults:
+                        description: (Attributes) Routing options that each group
+                          uses unless the group sets its own. (see below for nested
+                          schema)
+                        properties:
+                          balance:
+                            description: |-
+                              (String) ordered tries the targets in list order. latency prefers the targets with the lowest measured latency and turns health on. The platform value is ordered. Omit it to use the value of group_defaults, then the platform value.
+                              `ordered` tries the targets in list order. `latency` prefers the targets with the lowest measured latency and turns `health` on. The platform value is `ordered`. Omit it to use the platform value.
+                            type: string
+                          circuitBreaker:
+                            description: (Attributes) Circuit breaker. The Gateway
+                              stops sending requests to a failing target for a cooldown.
+                              The platform value is off. Omit it to use the value
+                              of group_defaults, then the platform value. (see below
+                              for nested schema)
+                            properties:
+                              consecutiveFailures:
+                                description: |-
+                                  (Number) Number of failures in a row, from 1 to 20, that opens the circuit. The platform value is 3.
+                                  Number of failures in a row, from 1 to 20, that opens the circuit. The platform value is 3.
+                                type: number
+                              cooldownSeconds:
+                                description: |-
+                                  (Number) Seconds, from 5 to 300, that the circuit stays open. The platform value is 30.
+                                  Seconds, from 5 to 300, that the circuit stays open. The platform value is 30.
+                                type: number
+                              enabled:
+                                description: |-
+                                  (Boolean) Whether the circuit breaker is on. With false, set no other attribute.
+                                  Whether the circuit breaker is on. With `false`, set no other attribute.
+                                type: boolean
+                            type: object
+                          health:
+                            description: (Attributes) Live health of the targets.
+                              The Gateway skips an unhealthy target. The platform
+                              value is off. Omit it to use the value of group_defaults,
+                              then the platform value. (see below for nested schema)
+                            properties:
+                              degradedErrorRate:
+                                description: |-
+                                  (Number) Error rate, greater than 0 and at most 1, at which a target is degraded. It must be lower than unhealthy_error_rate. The platform value is 0.05.
+                                  Error rate, greater than 0 and at most 1, at which a target is degraded. It must be lower than `unhealthy_error_rate`. The platform value is 0.05.
+                                type: number
+                              enabled:
+                                description: |-
+                                  (Boolean) Whether the circuit breaker is on. With false, set no other attribute.
+                                  Whether live health is on. With `false`, set no other attribute.
+                                type: boolean
+                              slowLatencyRatio:
+                                description: |-
+                                  (Number) Latency ratio, from 1.2 to 10, at which a target counts as slow. The platform value is 2.
+                                  Latency ratio, from 1.2 to 10, at which a target counts as slow. The platform value is 2.
+                                type: number
+                              unhealthyErrorRate:
+                                description: |-
+                                  (Number) Error rate, greater than 0 and at most 1, at which a target is unhealthy. The platform value is 0.25.
+                                  Error rate, greater than 0 and at most 1, at which a target is unhealthy. The platform value is 0.25.
+                                type: number
+                            type: object
+                          sessionAffinity:
+                            description: |-
+                              (String) none, conversation, or end_user. Keeps the requests of one conversation or one end user on one target. It applies only while health is on or balance is latency. Omit it to use the value of group_defaults, then the platform value.
+                              `none`, `conversation`, or `end_user`. Keeps the requests of one conversation or one end user on one target. It applies only while `health` is on or `balance` is `latency`. Omit it to use the platform value.
+                            type: string
+                        type: object
+                      groups:
+                        additionalProperties:
+                          properties:
+                            balance:
+                              description: |-
+                                (String) ordered tries the targets in list order. latency prefers the targets with the lowest measured latency and turns health on. The platform value is ordered. Omit it to use the value of group_defaults, then the platform value.
+                                `ordered` tries the targets in list order. `latency` prefers the targets with the lowest measured latency and turns `health` on. The platform value is `ordered`. Omit it to use the value of `group_defaults`, then the platform value.
+                              type: string
+                            circuitBreaker:
+                              description: (Attributes) Circuit breaker. The Gateway
+                                stops sending requests to a failing target for a cooldown.
+                                The platform value is off. Omit it to use the value
+                                of group_defaults, then the platform value. (see below
+                                for nested schema)
+                              properties:
+                                consecutiveFailures:
+                                  description: |-
+                                    (Number) Number of failures in a row, from 1 to 20, that opens the circuit. The platform value is 3.
+                                    Number of failures in a row, from 1 to 20, that opens the circuit. The platform value is 3.
+                                  type: number
+                                cooldownSeconds:
+                                  description: |-
+                                    (Number) Seconds, from 5 to 300, that the circuit stays open. The platform value is 30.
+                                    Seconds, from 5 to 300, that the circuit stays open. The platform value is 30.
+                                  type: number
+                                enabled:
+                                  description: |-
+                                    (Boolean) Whether the circuit breaker is on. With false, set no other attribute.
+                                    Whether the circuit breaker is on. With `false`, set no other attribute.
+                                  type: boolean
+                              type: object
+                            description:
+                              description: |-
+                                (String) Endpoint description.
+                                What the group is for, at most 500 UTF-16 code units. Smart routing shows it in the Logfire UI and does not use it to route.
+                              type: string
+                            health:
+                              description: (Attributes) Live health of the targets.
+                                The Gateway skips an unhealthy target. The platform
+                                value is off. Omit it to use the value of group_defaults,
+                                then the platform value. (see below for nested schema)
+                              properties:
+                                degradedErrorRate:
+                                  description: |-
+                                    (Number) Error rate, greater than 0 and at most 1, at which a target is degraded. It must be lower than unhealthy_error_rate. The platform value is 0.05.
+                                    Error rate, greater than 0 and at most 1, at which a target is degraded. It must be lower than `unhealthy_error_rate`. The platform value is 0.05.
+                                  type: number
+                                enabled:
+                                  description: |-
+                                    (Boolean) Whether the circuit breaker is on. With false, set no other attribute.
+                                    Whether live health is on. With `false`, set no other attribute.
+                                  type: boolean
+                                slowLatencyRatio:
+                                  description: |-
+                                    (Number) Latency ratio, from 1.2 to 10, at which a target counts as slow. The platform value is 2.
+                                    Latency ratio, from 1.2 to 10, at which a target counts as slow. The platform value is 2.
+                                  type: number
+                                unhealthyErrorRate:
+                                  description: |-
+                                    (Number) Error rate, greater than 0 and at most 1, at which a target is unhealthy. The platform value is 0.25.
+                                    Error rate, greater than 0 and at most 1, at which a target is unhealthy. The platform value is 0.25.
+                                  type: number
+                              type: object
+                            sessionAffinity:
+                              description: |-
+                                (String) none, conversation, or end_user. Keeps the requests of one conversation or one end user on one target. It applies only while health is on or balance is latency. Omit it to use the value of group_defaults, then the platform value.
+                                `none`, `conversation`, or `end_user`. Keeps the requests of one conversation or one end user on one target. It applies only while `health` is on or `balance` is `latency`. Omit it to use the value of `group_defaults`, then the platform value.
+                              type: string
+                            targets:
+                              description: (Attributes List) Ordered fallback chain
+                                of 1 to 16 targets. The first target serves the request.
+                                Each next target serves it when the target before
+                                it fails. (see below for nested schema)
+                              items:
+                                properties:
+                                  model:
+                                    description: |-
+                                      16 code units. Omit it to send the model of the request. Logfire does not check the name.
+                                      Model that this target sends, at most 256 UTF-16 code units. Omit it to send the model of the request. Logfire does not check the name.
+                                    type: string
+                                  providerId:
+                                    description: |-
+                                      (String) UUID of a logfire_gateway_provider in the same organization.
+                                      UUID of an active entry of `providers`. The plan fails when the provider is not listed or has `active = false`.
+                                    type: string
+                                type: object
+                              type: array
+                          type: object
+                        description: (Attributes Map) Target groups by group ID. A
+                          group ID starts with a lowercase letter and has at most
+                          64 lowercase letters, digits, underscores, or hyphens. A
+                          changed policy has at most 16 groups. A policy that an older
+                          Logfire editor saved can read as more groups, and the provider
+                          keeps it while routing stays unchanged. (see below for nested
+                          schema)
+                        type: object
+                      rules:
+                        description: (Attributes List) Ordered list of at most 32
+                          rules. The first rule whose when matches selects its group.
+                          Omit it for a policy without rules. (see below for nested
+                          schema)
+                        items:
+                          properties:
+                            group:
+                              description: |-
+                                (String) Key of groups that serves a matched request.
+                                Key of `groups` that serves a matched request.
+                              type: string
+                            id:
+                              description: |-
+                                (String) Endpoint UUID.
+                                Rule ID, unique in the policy. It has the same format as a group ID.
+                              type: string
+                            when:
+                              description: |-
+                                8, for example request.stream. Logfire compiles it at apply time.
+                                CEL expression over the request, at most 4,096 bytes in UTF-8, for example `request.stream`. Logfire compiles it at apply time.
+                              type: string
+                          type: object
+                        type: array
+                      strategy:
+                        description: |-
+                          (String) Routing strategy. The only value is smart, which routes by CEL rules.
+                          Routing strategy. The only value is `smart`, which routes by CEL rules.
+                        type: string
+                    type: object
                   slug:
                     description: |-
                       unique endpoint slug. Changing it replaces the endpoint.
@@ -162,6 +372,213 @@ spec:
                           type: number
                       type: object
                     type: array
+                  routing:
+                    description: 12-01.01 or newer. Currently in Early Access on Logfire
+                      Cloud (disabled on self-hosted instances). (see below for nested
+                      schema)
+                    properties:
+                      default:
+                        description: |-
+                          (String) Key of groups that serves a request that no rule matches. Omit it to let the endpoint providers serve such a request by priority and weight.
+                          Key of `groups` that serves a request that no rule matches. Omit it to let the endpoint providers serve such a request by `priority` and `weight`.
+                        type: string
+                      exposeDecision:
+                        description: |-
+                          ai-gateway-routing header, which names the strategy, rule, group, and reason. Every key holder on the endpoint can read it. Defaults to false.
+                          Whether each routed response carries the `pydantic-ai-gateway-routing` header, which names the strategy, rule, group, and reason. Every key holder on the endpoint can read it. Defaults to `false`.
+                        type: boolean
+                      groupDefaults:
+                        description: (Attributes) Routing options that each group
+                          uses unless the group sets its own. (see below for nested
+                          schema)
+                        properties:
+                          balance:
+                            description: |-
+                              (String) ordered tries the targets in list order. latency prefers the targets with the lowest measured latency and turns health on. The platform value is ordered. Omit it to use the value of group_defaults, then the platform value.
+                              `ordered` tries the targets in list order. `latency` prefers the targets with the lowest measured latency and turns `health` on. The platform value is `ordered`. Omit it to use the platform value.
+                            type: string
+                          circuitBreaker:
+                            description: (Attributes) Circuit breaker. The Gateway
+                              stops sending requests to a failing target for a cooldown.
+                              The platform value is off. Omit it to use the value
+                              of group_defaults, then the platform value. (see below
+                              for nested schema)
+                            properties:
+                              consecutiveFailures:
+                                description: |-
+                                  (Number) Number of failures in a row, from 1 to 20, that opens the circuit. The platform value is 3.
+                                  Number of failures in a row, from 1 to 20, that opens the circuit. The platform value is 3.
+                                type: number
+                              cooldownSeconds:
+                                description: |-
+                                  (Number) Seconds, from 5 to 300, that the circuit stays open. The platform value is 30.
+                                  Seconds, from 5 to 300, that the circuit stays open. The platform value is 30.
+                                type: number
+                              enabled:
+                                description: |-
+                                  (Boolean) Whether the circuit breaker is on. With false, set no other attribute.
+                                  Whether the circuit breaker is on. With `false`, set no other attribute.
+                                type: boolean
+                            type: object
+                          health:
+                            description: (Attributes) Live health of the targets.
+                              The Gateway skips an unhealthy target. The platform
+                              value is off. Omit it to use the value of group_defaults,
+                              then the platform value. (see below for nested schema)
+                            properties:
+                              degradedErrorRate:
+                                description: |-
+                                  (Number) Error rate, greater than 0 and at most 1, at which a target is degraded. It must be lower than unhealthy_error_rate. The platform value is 0.05.
+                                  Error rate, greater than 0 and at most 1, at which a target is degraded. It must be lower than `unhealthy_error_rate`. The platform value is 0.05.
+                                type: number
+                              enabled:
+                                description: |-
+                                  (Boolean) Whether the circuit breaker is on. With false, set no other attribute.
+                                  Whether live health is on. With `false`, set no other attribute.
+                                type: boolean
+                              slowLatencyRatio:
+                                description: |-
+                                  (Number) Latency ratio, from 1.2 to 10, at which a target counts as slow. The platform value is 2.
+                                  Latency ratio, from 1.2 to 10, at which a target counts as slow. The platform value is 2.
+                                type: number
+                              unhealthyErrorRate:
+                                description: |-
+                                  (Number) Error rate, greater than 0 and at most 1, at which a target is unhealthy. The platform value is 0.25.
+                                  Error rate, greater than 0 and at most 1, at which a target is unhealthy. The platform value is 0.25.
+                                type: number
+                            type: object
+                          sessionAffinity:
+                            description: |-
+                              (String) none, conversation, or end_user. Keeps the requests of one conversation or one end user on one target. It applies only while health is on or balance is latency. Omit it to use the value of group_defaults, then the platform value.
+                              `none`, `conversation`, or `end_user`. Keeps the requests of one conversation or one end user on one target. It applies only while `health` is on or `balance` is `latency`. Omit it to use the platform value.
+                            type: string
+                        type: object
+                      groups:
+                        additionalProperties:
+                          properties:
+                            balance:
+                              description: |-
+                                (String) ordered tries the targets in list order. latency prefers the targets with the lowest measured latency and turns health on. The platform value is ordered. Omit it to use the value of group_defaults, then the platform value.
+                                `ordered` tries the targets in list order. `latency` prefers the targets with the lowest measured latency and turns `health` on. The platform value is `ordered`. Omit it to use the value of `group_defaults`, then the platform value.
+                              type: string
+                            circuitBreaker:
+                              description: (Attributes) Circuit breaker. The Gateway
+                                stops sending requests to a failing target for a cooldown.
+                                The platform value is off. Omit it to use the value
+                                of group_defaults, then the platform value. (see below
+                                for nested schema)
+                              properties:
+                                consecutiveFailures:
+                                  description: |-
+                                    (Number) Number of failures in a row, from 1 to 20, that opens the circuit. The platform value is 3.
+                                    Number of failures in a row, from 1 to 20, that opens the circuit. The platform value is 3.
+                                  type: number
+                                cooldownSeconds:
+                                  description: |-
+                                    (Number) Seconds, from 5 to 300, that the circuit stays open. The platform value is 30.
+                                    Seconds, from 5 to 300, that the circuit stays open. The platform value is 30.
+                                  type: number
+                                enabled:
+                                  description: |-
+                                    (Boolean) Whether the circuit breaker is on. With false, set no other attribute.
+                                    Whether the circuit breaker is on. With `false`, set no other attribute.
+                                  type: boolean
+                              type: object
+                            description:
+                              description: |-
+                                (String) Endpoint description.
+                                What the group is for, at most 500 UTF-16 code units. Smart routing shows it in the Logfire UI and does not use it to route.
+                              type: string
+                            health:
+                              description: (Attributes) Live health of the targets.
+                                The Gateway skips an unhealthy target. The platform
+                                value is off. Omit it to use the value of group_defaults,
+                                then the platform value. (see below for nested schema)
+                              properties:
+                                degradedErrorRate:
+                                  description: |-
+                                    (Number) Error rate, greater than 0 and at most 1, at which a target is degraded. It must be lower than unhealthy_error_rate. The platform value is 0.05.
+                                    Error rate, greater than 0 and at most 1, at which a target is degraded. It must be lower than `unhealthy_error_rate`. The platform value is 0.05.
+                                  type: number
+                                enabled:
+                                  description: |-
+                                    (Boolean) Whether the circuit breaker is on. With false, set no other attribute.
+                                    Whether live health is on. With `false`, set no other attribute.
+                                  type: boolean
+                                slowLatencyRatio:
+                                  description: |-
+                                    (Number) Latency ratio, from 1.2 to 10, at which a target counts as slow. The platform value is 2.
+                                    Latency ratio, from 1.2 to 10, at which a target counts as slow. The platform value is 2.
+                                  type: number
+                                unhealthyErrorRate:
+                                  description: |-
+                                    (Number) Error rate, greater than 0 and at most 1, at which a target is unhealthy. The platform value is 0.25.
+                                    Error rate, greater than 0 and at most 1, at which a target is unhealthy. The platform value is 0.25.
+                                  type: number
+                              type: object
+                            sessionAffinity:
+                              description: |-
+                                (String) none, conversation, or end_user. Keeps the requests of one conversation or one end user on one target. It applies only while health is on or balance is latency. Omit it to use the value of group_defaults, then the platform value.
+                                `none`, `conversation`, or `end_user`. Keeps the requests of one conversation or one end user on one target. It applies only while `health` is on or `balance` is `latency`. Omit it to use the value of `group_defaults`, then the platform value.
+                              type: string
+                            targets:
+                              description: (Attributes List) Ordered fallback chain
+                                of 1 to 16 targets. The first target serves the request.
+                                Each next target serves it when the target before
+                                it fails. (see below for nested schema)
+                              items:
+                                properties:
+                                  model:
+                                    description: |-
+                                      16 code units. Omit it to send the model of the request. Logfire does not check the name.
+                                      Model that this target sends, at most 256 UTF-16 code units. Omit it to send the model of the request. Logfire does not check the name.
+                                    type: string
+                                  providerId:
+                                    description: |-
+                                      (String) UUID of a logfire_gateway_provider in the same organization.
+                                      UUID of an active entry of `providers`. The plan fails when the provider is not listed or has `active = false`.
+                                    type: string
+                                type: object
+                              type: array
+                          type: object
+                        description: (Attributes Map) Target groups by group ID. A
+                          group ID starts with a lowercase letter and has at most
+                          64 lowercase letters, digits, underscores, or hyphens. A
+                          changed policy has at most 16 groups. A policy that an older
+                          Logfire editor saved can read as more groups, and the provider
+                          keeps it while routing stays unchanged. (see below for nested
+                          schema)
+                        type: object
+                      rules:
+                        description: (Attributes List) Ordered list of at most 32
+                          rules. The first rule whose when matches selects its group.
+                          Omit it for a policy without rules. (see below for nested
+                          schema)
+                        items:
+                          properties:
+                            group:
+                              description: |-
+                                (String) Key of groups that serves a matched request.
+                                Key of `groups` that serves a matched request.
+                              type: string
+                            id:
+                              description: |-
+                                (String) Endpoint UUID.
+                                Rule ID, unique in the policy. It has the same format as a group ID.
+                              type: string
+                            when:
+                              description: |-
+                                8, for example request.stream. Logfire compiles it at apply time.
+                                CEL expression over the request, at most 4,096 bytes in UTF-8, for example `request.stream`. Logfire compiles it at apply time.
+                              type: string
+                          type: object
+                        type: array
+                      strategy:
+                        description: |-
+                          (String) Routing strategy. The only value is smart, which routes by CEL rules.
+                          Routing strategy. The only value is `smart`, which routes by CEL rules.
+                        type: string
+                    type: object
                   slug:
                     description: |-
                       unique endpoint slug. Changing it replaces the endpoint.
@@ -309,6 +726,213 @@ spec:
                           type: number
                       type: object
                     type: array
+                  routing:
+                    description: 12-01.01 or newer. Currently in Early Access on Logfire
+                      Cloud (disabled on self-hosted instances). (see below for nested
+                      schema)
+                    properties:
+                      default:
+                        description: |-
+                          (String) Key of groups that serves a request that no rule matches. Omit it to let the endpoint providers serve such a request by priority and weight.
+                          Key of `groups` that serves a request that no rule matches. Omit it to let the endpoint providers serve such a request by `priority` and `weight`.
+                        type: string
+                      exposeDecision:
+                        description: |-
+                          ai-gateway-routing header, which names the strategy, rule, group, and reason. Every key holder on the endpoint can read it. Defaults to false.
+                          Whether each routed response carries the `pydantic-ai-gateway-routing` header, which names the strategy, rule, group, and reason. Every key holder on the endpoint can read it. Defaults to `false`.
+                        type: boolean
+                      groupDefaults:
+                        description: (Attributes) Routing options that each group
+                          uses unless the group sets its own. (see below for nested
+                          schema)
+                        properties:
+                          balance:
+                            description: |-
+                              (String) ordered tries the targets in list order. latency prefers the targets with the lowest measured latency and turns health on. The platform value is ordered. Omit it to use the value of group_defaults, then the platform value.
+                              `ordered` tries the targets in list order. `latency` prefers the targets with the lowest measured latency and turns `health` on. The platform value is `ordered`. Omit it to use the platform value.
+                            type: string
+                          circuitBreaker:
+                            description: (Attributes) Circuit breaker. The Gateway
+                              stops sending requests to a failing target for a cooldown.
+                              The platform value is off. Omit it to use the value
+                              of group_defaults, then the platform value. (see below
+                              for nested schema)
+                            properties:
+                              consecutiveFailures:
+                                description: |-
+                                  (Number) Number of failures in a row, from 1 to 20, that opens the circuit. The platform value is 3.
+                                  Number of failures in a row, from 1 to 20, that opens the circuit. The platform value is 3.
+                                type: number
+                              cooldownSeconds:
+                                description: |-
+                                  (Number) Seconds, from 5 to 300, that the circuit stays open. The platform value is 30.
+                                  Seconds, from 5 to 300, that the circuit stays open. The platform value is 30.
+                                type: number
+                              enabled:
+                                description: |-
+                                  (Boolean) Whether the circuit breaker is on. With false, set no other attribute.
+                                  Whether the circuit breaker is on. With `false`, set no other attribute.
+                                type: boolean
+                            type: object
+                          health:
+                            description: (Attributes) Live health of the targets.
+                              The Gateway skips an unhealthy target. The platform
+                              value is off. Omit it to use the value of group_defaults,
+                              then the platform value. (see below for nested schema)
+                            properties:
+                              degradedErrorRate:
+                                description: |-
+                                  (Number) Error rate, greater than 0 and at most 1, at which a target is degraded. It must be lower than unhealthy_error_rate. The platform value is 0.05.
+                                  Error rate, greater than 0 and at most 1, at which a target is degraded. It must be lower than `unhealthy_error_rate`. The platform value is 0.05.
+                                type: number
+                              enabled:
+                                description: |-
+                                  (Boolean) Whether the circuit breaker is on. With false, set no other attribute.
+                                  Whether live health is on. With `false`, set no other attribute.
+                                type: boolean
+                              slowLatencyRatio:
+                                description: |-
+                                  (Number) Latency ratio, from 1.2 to 10, at which a target counts as slow. The platform value is 2.
+                                  Latency ratio, from 1.2 to 10, at which a target counts as slow. The platform value is 2.
+                                type: number
+                              unhealthyErrorRate:
+                                description: |-
+                                  (Number) Error rate, greater than 0 and at most 1, at which a target is unhealthy. The platform value is 0.25.
+                                  Error rate, greater than 0 and at most 1, at which a target is unhealthy. The platform value is 0.25.
+                                type: number
+                            type: object
+                          sessionAffinity:
+                            description: |-
+                              (String) none, conversation, or end_user. Keeps the requests of one conversation or one end user on one target. It applies only while health is on or balance is latency. Omit it to use the value of group_defaults, then the platform value.
+                              `none`, `conversation`, or `end_user`. Keeps the requests of one conversation or one end user on one target. It applies only while `health` is on or `balance` is `latency`. Omit it to use the platform value.
+                            type: string
+                        type: object
+                      groups:
+                        additionalProperties:
+                          properties:
+                            balance:
+                              description: |-
+                                (String) ordered tries the targets in list order. latency prefers the targets with the lowest measured latency and turns health on. The platform value is ordered. Omit it to use the value of group_defaults, then the platform value.
+                                `ordered` tries the targets in list order. `latency` prefers the targets with the lowest measured latency and turns `health` on. The platform value is `ordered`. Omit it to use the value of `group_defaults`, then the platform value.
+                              type: string
+                            circuitBreaker:
+                              description: (Attributes) Circuit breaker. The Gateway
+                                stops sending requests to a failing target for a cooldown.
+                                The platform value is off. Omit it to use the value
+                                of group_defaults, then the platform value. (see below
+                                for nested schema)
+                              properties:
+                                consecutiveFailures:
+                                  description: |-
+                                    (Number) Number of failures in a row, from 1 to 20, that opens the circuit. The platform value is 3.
+                                    Number of failures in a row, from 1 to 20, that opens the circuit. The platform value is 3.
+                                  type: number
+                                cooldownSeconds:
+                                  description: |-
+                                    (Number) Seconds, from 5 to 300, that the circuit stays open. The platform value is 30.
+                                    Seconds, from 5 to 300, that the circuit stays open. The platform value is 30.
+                                  type: number
+                                enabled:
+                                  description: |-
+                                    (Boolean) Whether the circuit breaker is on. With false, set no other attribute.
+                                    Whether the circuit breaker is on. With `false`, set no other attribute.
+                                  type: boolean
+                              type: object
+                            description:
+                              description: |-
+                                (String) Endpoint description.
+                                What the group is for, at most 500 UTF-16 code units. Smart routing shows it in the Logfire UI and does not use it to route.
+                              type: string
+                            health:
+                              description: (Attributes) Live health of the targets.
+                                The Gateway skips an unhealthy target. The platform
+                                value is off. Omit it to use the value of group_defaults,
+                                then the platform value. (see below for nested schema)
+                              properties:
+                                degradedErrorRate:
+                                  description: |-
+                                    (Number) Error rate, greater than 0 and at most 1, at which a target is degraded. It must be lower than unhealthy_error_rate. The platform value is 0.05.
+                                    Error rate, greater than 0 and at most 1, at which a target is degraded. It must be lower than `unhealthy_error_rate`. The platform value is 0.05.
+                                  type: number
+                                enabled:
+                                  description: |-
+                                    (Boolean) Whether the circuit breaker is on. With false, set no other attribute.
+                                    Whether live health is on. With `false`, set no other attribute.
+                                  type: boolean
+                                slowLatencyRatio:
+                                  description: |-
+                                    (Number) Latency ratio, from 1.2 to 10, at which a target counts as slow. The platform value is 2.
+                                    Latency ratio, from 1.2 to 10, at which a target counts as slow. The platform value is 2.
+                                  type: number
+                                unhealthyErrorRate:
+                                  description: |-
+                                    (Number) Error rate, greater than 0 and at most 1, at which a target is unhealthy. The platform value is 0.25.
+                                    Error rate, greater than 0 and at most 1, at which a target is unhealthy. The platform value is 0.25.
+                                  type: number
+                              type: object
+                            sessionAffinity:
+                              description: |-
+                                (String) none, conversation, or end_user. Keeps the requests of one conversation or one end user on one target. It applies only while health is on or balance is latency. Omit it to use the value of group_defaults, then the platform value.
+                                `none`, `conversation`, or `end_user`. Keeps the requests of one conversation or one end user on one target. It applies only while `health` is on or `balance` is `latency`. Omit it to use the value of `group_defaults`, then the platform value.
+                              type: string
+                            targets:
+                              description: (Attributes List) Ordered fallback chain
+                                of 1 to 16 targets. The first target serves the request.
+                                Each next target serves it when the target before
+                                it fails. (see below for nested schema)
+                              items:
+                                properties:
+                                  model:
+                                    description: |-
+                                      16 code units. Omit it to send the model of the request. Logfire does not check the name.
+                                      Model that this target sends, at most 256 UTF-16 code units. Omit it to send the model of the request. Logfire does not check the name.
+                                    type: string
+                                  providerId:
+                                    description: |-
+                                      (String) UUID of a logfire_gateway_provider in the same organization.
+                                      UUID of an active entry of `providers`. The plan fails when the provider is not listed or has `active = false`.
+                                    type: string
+                                type: object
+                              type: array
+                          type: object
+                        description: (Attributes Map) Target groups by group ID. A
+                          group ID starts with a lowercase letter and has at most
+                          64 lowercase letters, digits, underscores, or hyphens. A
+                          changed policy has at most 16 groups. A policy that an older
+                          Logfire editor saved can read as more groups, and the provider
+                          keeps it while routing stays unchanged. (see below for nested
+                          schema)
+                        type: object
+                      rules:
+                        description: (Attributes List) Ordered list of at most 32
+                          rules. The first rule whose when matches selects its group.
+                          Omit it for a policy without rules. (see below for nested
+                          schema)
+                        items:
+                          properties:
+                            group:
+                              description: |-
+                                (String) Key of groups that serves a matched request.
+                                Key of `groups` that serves a matched request.
+                              type: string
+                            id:
+                              description: |-
+                                (String) Endpoint UUID.
+                                Rule ID, unique in the policy. It has the same format as a group ID.
+                              type: string
+                            when:
+                              description: |-
+                                8, for example request.stream. Logfire compiles it at apply time.
+                                CEL expression over the request, at most 4,096 bytes in UTF-8, for example `request.stream`. Logfire compiles it at apply time.
+                              type: string
+                          type: object
+                        type: array
+                      strategy:
+                        description: |-
+                          (String) Routing strategy. The only value is smart, which routes by CEL rules.
+                          Routing strategy. The only value is `smart`, which routes by CEL rules.
+                        type: string
+                    type: object
                   slug:
                     description: |-
                       unique endpoint slug. Changing it replaces the endpoint.

@@ -1,0 +1,22 @@
+apiVersion: trustpolicy.logfire.pydantic.dev/v1alpha1
+kind: TrustPolicy
+metadata:
+  annotations:
+    meta.upbound.io/example-id: trustpolicy/v1alpha1/trustpolicy
+  labels:
+    testing.upbound.io/example-name: github_actions
+  name: github-actions
+spec:
+  forProvider:
+    claims:
+      ref: refs/heads/main
+      repository: acme/api
+      repository_owner_id: "12345678"
+    identityProvider: github
+    name: github-actions-ci
+    projectIdSelector:
+      matchLabels:
+        testing.upbound.io/example-name: example
+    scopes:
+    - project:write_otlp
+    tokenTtlSeconds: 1800

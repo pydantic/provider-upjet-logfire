@@ -17,9 +17,20 @@ BREAKING CHANGES:
   optional value that exists only in Logfire and should stay, such as a spending
   limit set in the UI on a resource whose reconciliation is paused.
 
+- An `Endpoint` that omits `routing` now means no Smart routing policy. On a
+  Logfire instance with the Gateway routing API, the first reconcile after the
+  upgrade removes any Smart routing policy created in the Logfire UI on an
+  `Endpoint` this provider manages (an endpoint using AI routing fails
+  observation instead of removing its policy). For an existing `Endpoint`
+  created from a pre-release build, pause reconciliation
+  (`crossplane.io/paused: "true"` or `managementPolicies: ["Observe"]`) before
+  upgrading, upgrade the provider so the CRD gains `spec.forProvider.routing`,
+  copy the Smart routing policy into `spec.forProvider.routing`, and then
+  unpause.
+
 FEATURES:
 
-- Bundle `terraform-provider-logfire` v0.3.1.
+- Bundle `terraform-provider-logfire` v0.4.1.
 - The credentials accept an optional `organization`. On a self-hosted instance,
   one instance-admin API key then acts in that organization. Changing it does
   not move existing resources. Each Terraform run exchanges the key for a
@@ -39,7 +50,23 @@ FEATURES:
   group. They manage an AI Gateway endpoint and its providers, and the
   organization and project spending limits. `Endpoint.providers[].providerId`
   takes the UUID of a Gateway provider created outside Crossplane, because this
-  provider does not generate a Gateway provider resource.
+  provider does not generate a Gateway provider resource. `Endpoint` also
+  supports Smart routing policies via `routing` (target groups, CEL rules,
+  default group, and group health/balancing/circuit-breaker/session-affinity
+  options; requires Logfire v2026-12-01.01 or newer with Smart routing enabled —
+  currently in Early Access on Logfire Cloud and disabled on self-hosted
+  instances, with a separate Cloud rollout gate for live routing health
+  options).
+- Add `TrustPolicy` (Beta) in the `trustpolicy` group to manage OIDC trust
+  policies for workload identity federation (`github`, `gcp`, `aws`, `gitlab`,
+  `spiffe`, or generic OIDC issuers), with optional `projectId` /
+  `projectIdRef` binding and AI Gateway per-scope settings (`gateway`). Requires
+  Enterprise Cloud or self-hosted Logfire v2026-12-15.01 or newer, and a direct
+  API key (not an `organization`-exchanged token) with
+  `organization:read_trust_policy`, `organization:write_trust_policy`, and every
+  scope granted by the policy. Late-initialization skips `issuer` (derived from
+  `identityProvider` for `github` and `gcp`) and keeps `projectId` (whose change
+  replaces the policy).
 
 BUG FIXES:
 
@@ -48,6 +75,14 @@ BUG FIXES:
   track of every object in it.
 - A create that the Logfire public API rate limit refuses is retried after the
   `Retry-After` delay when that delay fits the provider's retry budget.
+- `Project` without `organization` detects a project deleted outside Crossplane
+  via the project list instead of failing with 403, and resources with
+  server-assigned IDs handle missing IDs consistently. Refused deletes of
+  alerts, dashboards, or tokens are no longer mistaken for a deleted project.
+- `WriteToken` leaves `tokenPrefix` unset right after creation until the next
+  observe, matching `ReadToken`. `ReadToken` and `WriteToken` read tokens
+  directly by ID, falling back to list-and-scan on Logfire instances older than
+  v2026-12-09.01.
 - An `Alert` that names its channel with `channelIdRef` or `channelIdSelector`
   keeps reconciling after later edits. Crossplane's reference resolver saved only
   the fields it changed with a server-side apply, which dropped `projectId` or

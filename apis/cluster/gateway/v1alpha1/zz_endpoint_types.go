@@ -13,6 +13,54 @@ import (
 	v1 "github.com/crossplane/crossplane-runtime/v2/apis/common/v1"
 )
 
+type CircuitBreakerInitParameters struct {
+
+	// (Number) Number of failures in a row, from 1 to 20, that opens the circuit. The platform value is 3.
+	// Number of failures in a row, from 1 to 20, that opens the circuit. The platform value is 3.
+	ConsecutiveFailures *float64 `json:"consecutiveFailures,omitempty" tf:"consecutive_failures,omitempty"`
+
+	// (Number) Seconds, from 5 to 300, that the circuit stays open. The platform value is 30.
+	// Seconds, from 5 to 300, that the circuit stays open. The platform value is 30.
+	CooldownSeconds *float64 `json:"cooldownSeconds,omitempty" tf:"cooldown_seconds,omitempty"`
+
+	// (Boolean) Whether the circuit breaker is on. With false, set no other attribute.
+	// Whether the circuit breaker is on. With `false`, set no other attribute.
+	Enabled *bool `json:"enabled,omitempty" tf:"enabled,omitempty"`
+}
+
+type CircuitBreakerObservation struct {
+
+	// (Number) Number of failures in a row, from 1 to 20, that opens the circuit. The platform value is 3.
+	// Number of failures in a row, from 1 to 20, that opens the circuit. The platform value is 3.
+	ConsecutiveFailures *float64 `json:"consecutiveFailures,omitempty" tf:"consecutive_failures,omitempty"`
+
+	// (Number) Seconds, from 5 to 300, that the circuit stays open. The platform value is 30.
+	// Seconds, from 5 to 300, that the circuit stays open. The platform value is 30.
+	CooldownSeconds *float64 `json:"cooldownSeconds,omitempty" tf:"cooldown_seconds,omitempty"`
+
+	// (Boolean) Whether the circuit breaker is on. With false, set no other attribute.
+	// Whether the circuit breaker is on. With `false`, set no other attribute.
+	Enabled *bool `json:"enabled,omitempty" tf:"enabled,omitempty"`
+}
+
+type CircuitBreakerParameters struct {
+
+	// (Number) Number of failures in a row, from 1 to 20, that opens the circuit. The platform value is 3.
+	// Number of failures in a row, from 1 to 20, that opens the circuit. The platform value is 3.
+	// +kubebuilder:validation:Optional
+	ConsecutiveFailures *float64 `json:"consecutiveFailures,omitempty" tf:"consecutive_failures,omitempty"`
+
+	// (Number) Seconds, from 5 to 300, that the circuit stays open. The platform value is 30.
+	// Seconds, from 5 to 300, that the circuit stays open. The platform value is 30.
+	// +kubebuilder:validation:Optional
+	CooldownSeconds *float64 `json:"cooldownSeconds,omitempty" tf:"cooldown_seconds,omitempty"`
+
+	// (Boolean) Whether the circuit breaker is on. With false, set no other attribute.
+	// Whether the circuit breaker is on. With `false`, set no other attribute.
+	// +kubebuilder:validation:Optional
+	Enabled *bool `json:"enabled" tf:"enabled,omitempty"`
+}
+
 type EndpointInitParameters struct {
 
 	// (String) Endpoint description.
@@ -21,6 +69,9 @@ type EndpointInitParameters struct {
 
 	// (Attributes Set) Complete set of providers the endpoint routes to. A change replaces the whole set in one request. At least one provider must be active. (see below for nested schema)
 	Providers []ProvidersInitParameters `json:"providers,omitempty" tf:"providers,omitempty"`
+
+	// 12-01.01 or newer. Currently in Early Access on Logfire Cloud (disabled on self-hosted instances). (see below for nested schema)
+	Routing *RoutingInitParameters `json:"routing,omitempty" tf:"routing,omitempty"`
 
 	// unique endpoint slug. Changing it replaces the endpoint.
 	// Organization-unique endpoint slug. Changing it replaces the endpoint.
@@ -43,6 +94,9 @@ type EndpointObservation struct {
 	// (Attributes Set) Complete set of providers the endpoint routes to. A change replaces the whole set in one request. At least one provider must be active. (see below for nested schema)
 	Providers []ProvidersObservation `json:"providers,omitempty" tf:"providers,omitempty"`
 
+	// 12-01.01 or newer. Currently in Early Access on Logfire Cloud (disabled on self-hosted instances). (see below for nested schema)
+	Routing *RoutingObservation `json:"routing,omitempty" tf:"routing,omitempty"`
+
 	// unique endpoint slug. Changing it replaces the endpoint.
 	// Organization-unique endpoint slug. Changing it replaces the endpoint.
 	Slug *string `json:"slug,omitempty" tf:"slug,omitempty"`
@@ -59,10 +113,317 @@ type EndpointParameters struct {
 	// +kubebuilder:validation:Optional
 	Providers []ProvidersParameters `json:"providers,omitempty" tf:"providers,omitempty"`
 
+	// 12-01.01 or newer. Currently in Early Access on Logfire Cloud (disabled on self-hosted instances). (see below for nested schema)
+	// +kubebuilder:validation:Optional
+	Routing *RoutingParameters `json:"routing,omitempty" tf:"routing,omitempty"`
+
 	// unique endpoint slug. Changing it replaces the endpoint.
 	// Organization-unique endpoint slug. Changing it replaces the endpoint.
 	// +kubebuilder:validation:Optional
 	Slug *string `json:"slug,omitempty" tf:"slug,omitempty"`
+}
+
+type GroupDefaultsInitParameters struct {
+
+	// (String) ordered tries the targets in list order. latency prefers the targets with the lowest measured latency and turns health on. The platform value is ordered. Omit it to use the value of group_defaults, then the platform value.
+	// `ordered` tries the targets in list order. `latency` prefers the targets with the lowest measured latency and turns `health` on. The platform value is `ordered`. Omit it to use the platform value.
+	Balance *string `json:"balance,omitempty" tf:"balance,omitempty"`
+
+	// (Attributes) Circuit breaker. The Gateway stops sending requests to a failing target for a cooldown. The platform value is off. Omit it to use the value of group_defaults, then the platform value. (see below for nested schema)
+	CircuitBreaker *CircuitBreakerInitParameters `json:"circuitBreaker,omitempty" tf:"circuit_breaker,omitempty"`
+
+	// (Attributes) Live health of the targets. The Gateway skips an unhealthy target. The platform value is off. Omit it to use the value of group_defaults, then the platform value. (see below for nested schema)
+	Health *HealthInitParameters `json:"health,omitempty" tf:"health,omitempty"`
+
+	// (String) none, conversation, or end_user. Keeps the requests of one conversation or one end user on one target. It applies only while health is on or balance is latency. Omit it to use the value of group_defaults, then the platform value.
+	// `none`, `conversation`, or `end_user`. Keeps the requests of one conversation or one end user on one target. It applies only while `health` is on or `balance` is `latency`. Omit it to use the platform value.
+	SessionAffinity *string `json:"sessionAffinity,omitempty" tf:"session_affinity,omitempty"`
+}
+
+type GroupDefaultsObservation struct {
+
+	// (String) ordered tries the targets in list order. latency prefers the targets with the lowest measured latency and turns health on. The platform value is ordered. Omit it to use the value of group_defaults, then the platform value.
+	// `ordered` tries the targets in list order. `latency` prefers the targets with the lowest measured latency and turns `health` on. The platform value is `ordered`. Omit it to use the platform value.
+	Balance *string `json:"balance,omitempty" tf:"balance,omitempty"`
+
+	// (Attributes) Circuit breaker. The Gateway stops sending requests to a failing target for a cooldown. The platform value is off. Omit it to use the value of group_defaults, then the platform value. (see below for nested schema)
+	CircuitBreaker *CircuitBreakerObservation `json:"circuitBreaker,omitempty" tf:"circuit_breaker,omitempty"`
+
+	// (Attributes) Live health of the targets. The Gateway skips an unhealthy target. The platform value is off. Omit it to use the value of group_defaults, then the platform value. (see below for nested schema)
+	Health *HealthObservation `json:"health,omitempty" tf:"health,omitempty"`
+
+	// (String) none, conversation, or end_user. Keeps the requests of one conversation or one end user on one target. It applies only while health is on or balance is latency. Omit it to use the value of group_defaults, then the platform value.
+	// `none`, `conversation`, or `end_user`. Keeps the requests of one conversation or one end user on one target. It applies only while `health` is on or `balance` is `latency`. Omit it to use the platform value.
+	SessionAffinity *string `json:"sessionAffinity,omitempty" tf:"session_affinity,omitempty"`
+}
+
+type GroupDefaultsParameters struct {
+
+	// (String) ordered tries the targets in list order. latency prefers the targets with the lowest measured latency and turns health on. The platform value is ordered. Omit it to use the value of group_defaults, then the platform value.
+	// `ordered` tries the targets in list order. `latency` prefers the targets with the lowest measured latency and turns `health` on. The platform value is `ordered`. Omit it to use the platform value.
+	// +kubebuilder:validation:Optional
+	Balance *string `json:"balance,omitempty" tf:"balance,omitempty"`
+
+	// (Attributes) Circuit breaker. The Gateway stops sending requests to a failing target for a cooldown. The platform value is off. Omit it to use the value of group_defaults, then the platform value. (see below for nested schema)
+	// +kubebuilder:validation:Optional
+	CircuitBreaker *CircuitBreakerParameters `json:"circuitBreaker,omitempty" tf:"circuit_breaker,omitempty"`
+
+	// (Attributes) Live health of the targets. The Gateway skips an unhealthy target. The platform value is off. Omit it to use the value of group_defaults, then the platform value. (see below for nested schema)
+	// +kubebuilder:validation:Optional
+	Health *HealthParameters `json:"health,omitempty" tf:"health,omitempty"`
+
+	// (String) none, conversation, or end_user. Keeps the requests of one conversation or one end user on one target. It applies only while health is on or balance is latency. Omit it to use the value of group_defaults, then the platform value.
+	// `none`, `conversation`, or `end_user`. Keeps the requests of one conversation or one end user on one target. It applies only while `health` is on or `balance` is `latency`. Omit it to use the platform value.
+	// +kubebuilder:validation:Optional
+	SessionAffinity *string `json:"sessionAffinity,omitempty" tf:"session_affinity,omitempty"`
+}
+
+type GroupsCircuitBreakerInitParameters struct {
+
+	// (Number) Number of failures in a row, from 1 to 20, that opens the circuit. The platform value is 3.
+	// Number of failures in a row, from 1 to 20, that opens the circuit. The platform value is 3.
+	ConsecutiveFailures *float64 `json:"consecutiveFailures,omitempty" tf:"consecutive_failures,omitempty"`
+
+	// (Number) Seconds, from 5 to 300, that the circuit stays open. The platform value is 30.
+	// Seconds, from 5 to 300, that the circuit stays open. The platform value is 30.
+	CooldownSeconds *float64 `json:"cooldownSeconds,omitempty" tf:"cooldown_seconds,omitempty"`
+
+	// (Boolean) Whether the circuit breaker is on. With false, set no other attribute.
+	// Whether the circuit breaker is on. With `false`, set no other attribute.
+	Enabled *bool `json:"enabled,omitempty" tf:"enabled,omitempty"`
+}
+
+type GroupsCircuitBreakerObservation struct {
+
+	// (Number) Number of failures in a row, from 1 to 20, that opens the circuit. The platform value is 3.
+	// Number of failures in a row, from 1 to 20, that opens the circuit. The platform value is 3.
+	ConsecutiveFailures *float64 `json:"consecutiveFailures,omitempty" tf:"consecutive_failures,omitempty"`
+
+	// (Number) Seconds, from 5 to 300, that the circuit stays open. The platform value is 30.
+	// Seconds, from 5 to 300, that the circuit stays open. The platform value is 30.
+	CooldownSeconds *float64 `json:"cooldownSeconds,omitempty" tf:"cooldown_seconds,omitempty"`
+
+	// (Boolean) Whether the circuit breaker is on. With false, set no other attribute.
+	// Whether the circuit breaker is on. With `false`, set no other attribute.
+	Enabled *bool `json:"enabled,omitempty" tf:"enabled,omitempty"`
+}
+
+type GroupsCircuitBreakerParameters struct {
+
+	// (Number) Number of failures in a row, from 1 to 20, that opens the circuit. The platform value is 3.
+	// Number of failures in a row, from 1 to 20, that opens the circuit. The platform value is 3.
+	// +kubebuilder:validation:Optional
+	ConsecutiveFailures *float64 `json:"consecutiveFailures,omitempty" tf:"consecutive_failures,omitempty"`
+
+	// (Number) Seconds, from 5 to 300, that the circuit stays open. The platform value is 30.
+	// Seconds, from 5 to 300, that the circuit stays open. The platform value is 30.
+	// +kubebuilder:validation:Optional
+	CooldownSeconds *float64 `json:"cooldownSeconds,omitempty" tf:"cooldown_seconds,omitempty"`
+
+	// (Boolean) Whether the circuit breaker is on. With false, set no other attribute.
+	// Whether the circuit breaker is on. With `false`, set no other attribute.
+	// +kubebuilder:validation:Optional
+	Enabled *bool `json:"enabled" tf:"enabled,omitempty"`
+}
+
+type GroupsHealthInitParameters struct {
+
+	// (Number) Error rate, greater than 0 and at most 1, at which a target is degraded. It must be lower than unhealthy_error_rate. The platform value is 0.05.
+	// Error rate, greater than 0 and at most 1, at which a target is degraded. It must be lower than `unhealthy_error_rate`. The platform value is 0.05.
+	DegradedErrorRate *float64 `json:"degradedErrorRate,omitempty" tf:"degraded_error_rate,omitempty"`
+
+	// (Boolean) Whether the circuit breaker is on. With false, set no other attribute.
+	// Whether live health is on. With `false`, set no other attribute.
+	Enabled *bool `json:"enabled,omitempty" tf:"enabled,omitempty"`
+
+	// (Number) Latency ratio, from 1.2 to 10, at which a target counts as slow. The platform value is 2.
+	// Latency ratio, from 1.2 to 10, at which a target counts as slow. The platform value is 2.
+	SlowLatencyRatio *float64 `json:"slowLatencyRatio,omitempty" tf:"slow_latency_ratio,omitempty"`
+
+	// (Number) Error rate, greater than 0 and at most 1, at which a target is unhealthy. The platform value is 0.25.
+	// Error rate, greater than 0 and at most 1, at which a target is unhealthy. The platform value is 0.25.
+	UnhealthyErrorRate *float64 `json:"unhealthyErrorRate,omitempty" tf:"unhealthy_error_rate,omitempty"`
+}
+
+type GroupsHealthObservation struct {
+
+	// (Number) Error rate, greater than 0 and at most 1, at which a target is degraded. It must be lower than unhealthy_error_rate. The platform value is 0.05.
+	// Error rate, greater than 0 and at most 1, at which a target is degraded. It must be lower than `unhealthy_error_rate`. The platform value is 0.05.
+	DegradedErrorRate *float64 `json:"degradedErrorRate,omitempty" tf:"degraded_error_rate,omitempty"`
+
+	// (Boolean) Whether the circuit breaker is on. With false, set no other attribute.
+	// Whether live health is on. With `false`, set no other attribute.
+	Enabled *bool `json:"enabled,omitempty" tf:"enabled,omitempty"`
+
+	// (Number) Latency ratio, from 1.2 to 10, at which a target counts as slow. The platform value is 2.
+	// Latency ratio, from 1.2 to 10, at which a target counts as slow. The platform value is 2.
+	SlowLatencyRatio *float64 `json:"slowLatencyRatio,omitempty" tf:"slow_latency_ratio,omitempty"`
+
+	// (Number) Error rate, greater than 0 and at most 1, at which a target is unhealthy. The platform value is 0.25.
+	// Error rate, greater than 0 and at most 1, at which a target is unhealthy. The platform value is 0.25.
+	UnhealthyErrorRate *float64 `json:"unhealthyErrorRate,omitempty" tf:"unhealthy_error_rate,omitempty"`
+}
+
+type GroupsHealthParameters struct {
+
+	// (Number) Error rate, greater than 0 and at most 1, at which a target is degraded. It must be lower than unhealthy_error_rate. The platform value is 0.05.
+	// Error rate, greater than 0 and at most 1, at which a target is degraded. It must be lower than `unhealthy_error_rate`. The platform value is 0.05.
+	// +kubebuilder:validation:Optional
+	DegradedErrorRate *float64 `json:"degradedErrorRate,omitempty" tf:"degraded_error_rate,omitempty"`
+
+	// (Boolean) Whether the circuit breaker is on. With false, set no other attribute.
+	// Whether live health is on. With `false`, set no other attribute.
+	// +kubebuilder:validation:Optional
+	Enabled *bool `json:"enabled" tf:"enabled,omitempty"`
+
+	// (Number) Latency ratio, from 1.2 to 10, at which a target counts as slow. The platform value is 2.
+	// Latency ratio, from 1.2 to 10, at which a target counts as slow. The platform value is 2.
+	// +kubebuilder:validation:Optional
+	SlowLatencyRatio *float64 `json:"slowLatencyRatio,omitempty" tf:"slow_latency_ratio,omitempty"`
+
+	// (Number) Error rate, greater than 0 and at most 1, at which a target is unhealthy. The platform value is 0.25.
+	// Error rate, greater than 0 and at most 1, at which a target is unhealthy. The platform value is 0.25.
+	// +kubebuilder:validation:Optional
+	UnhealthyErrorRate *float64 `json:"unhealthyErrorRate,omitempty" tf:"unhealthy_error_rate,omitempty"`
+}
+
+type GroupsInitParameters struct {
+
+	// (String) ordered tries the targets in list order. latency prefers the targets with the lowest measured latency and turns health on. The platform value is ordered. Omit it to use the value of group_defaults, then the platform value.
+	// `ordered` tries the targets in list order. `latency` prefers the targets with the lowest measured latency and turns `health` on. The platform value is `ordered`. Omit it to use the value of `group_defaults`, then the platform value.
+	Balance *string `json:"balance,omitempty" tf:"balance,omitempty"`
+
+	// (Attributes) Circuit breaker. The Gateway stops sending requests to a failing target for a cooldown. The platform value is off. Omit it to use the value of group_defaults, then the platform value. (see below for nested schema)
+	CircuitBreaker *GroupsCircuitBreakerInitParameters `json:"circuitBreaker,omitempty" tf:"circuit_breaker,omitempty"`
+
+	// (String) Endpoint description.
+	// What the group is for, at most 500 UTF-16 code units. Smart routing shows it in the Logfire UI and does not use it to route.
+	Description *string `json:"description,omitempty" tf:"description,omitempty"`
+
+	// (Attributes) Live health of the targets. The Gateway skips an unhealthy target. The platform value is off. Omit it to use the value of group_defaults, then the platform value. (see below for nested schema)
+	Health *GroupsHealthInitParameters `json:"health,omitempty" tf:"health,omitempty"`
+
+	// (String) none, conversation, or end_user. Keeps the requests of one conversation or one end user on one target. It applies only while health is on or balance is latency. Omit it to use the value of group_defaults, then the platform value.
+	// `none`, `conversation`, or `end_user`. Keeps the requests of one conversation or one end user on one target. It applies only while `health` is on or `balance` is `latency`. Omit it to use the value of `group_defaults`, then the platform value.
+	SessionAffinity *string `json:"sessionAffinity,omitempty" tf:"session_affinity,omitempty"`
+
+	// (Attributes List) Ordered fallback chain of 1 to 16 targets. The first target serves the request. Each next target serves it when the target before it fails. (see below for nested schema)
+	Targets []TargetsInitParameters `json:"targets,omitempty" tf:"targets,omitempty"`
+}
+
+type GroupsObservation struct {
+
+	// (String) ordered tries the targets in list order. latency prefers the targets with the lowest measured latency and turns health on. The platform value is ordered. Omit it to use the value of group_defaults, then the platform value.
+	// `ordered` tries the targets in list order. `latency` prefers the targets with the lowest measured latency and turns `health` on. The platform value is `ordered`. Omit it to use the value of `group_defaults`, then the platform value.
+	Balance *string `json:"balance,omitempty" tf:"balance,omitempty"`
+
+	// (Attributes) Circuit breaker. The Gateway stops sending requests to a failing target for a cooldown. The platform value is off. Omit it to use the value of group_defaults, then the platform value. (see below for nested schema)
+	CircuitBreaker *GroupsCircuitBreakerObservation `json:"circuitBreaker,omitempty" tf:"circuit_breaker,omitempty"`
+
+	// (String) Endpoint description.
+	// What the group is for, at most 500 UTF-16 code units. Smart routing shows it in the Logfire UI and does not use it to route.
+	Description *string `json:"description,omitempty" tf:"description,omitempty"`
+
+	// (Attributes) Live health of the targets. The Gateway skips an unhealthy target. The platform value is off. Omit it to use the value of group_defaults, then the platform value. (see below for nested schema)
+	Health *GroupsHealthObservation `json:"health,omitempty" tf:"health,omitempty"`
+
+	// (String) none, conversation, or end_user. Keeps the requests of one conversation or one end user on one target. It applies only while health is on or balance is latency. Omit it to use the value of group_defaults, then the platform value.
+	// `none`, `conversation`, or `end_user`. Keeps the requests of one conversation or one end user on one target. It applies only while `health` is on or `balance` is `latency`. Omit it to use the value of `group_defaults`, then the platform value.
+	SessionAffinity *string `json:"sessionAffinity,omitempty" tf:"session_affinity,omitempty"`
+
+	// (Attributes List) Ordered fallback chain of 1 to 16 targets. The first target serves the request. Each next target serves it when the target before it fails. (see below for nested schema)
+	Targets []TargetsObservation `json:"targets,omitempty" tf:"targets,omitempty"`
+}
+
+type GroupsParameters struct {
+
+	// (String) ordered tries the targets in list order. latency prefers the targets with the lowest measured latency and turns health on. The platform value is ordered. Omit it to use the value of group_defaults, then the platform value.
+	// `ordered` tries the targets in list order. `latency` prefers the targets with the lowest measured latency and turns `health` on. The platform value is `ordered`. Omit it to use the value of `group_defaults`, then the platform value.
+	// +kubebuilder:validation:Optional
+	Balance *string `json:"balance,omitempty" tf:"balance,omitempty"`
+
+	// (Attributes) Circuit breaker. The Gateway stops sending requests to a failing target for a cooldown. The platform value is off. Omit it to use the value of group_defaults, then the platform value. (see below for nested schema)
+	// +kubebuilder:validation:Optional
+	CircuitBreaker *GroupsCircuitBreakerParameters `json:"circuitBreaker,omitempty" tf:"circuit_breaker,omitempty"`
+
+	// (String) Endpoint description.
+	// What the group is for, at most 500 UTF-16 code units. Smart routing shows it in the Logfire UI and does not use it to route.
+	// +kubebuilder:validation:Optional
+	Description *string `json:"description,omitempty" tf:"description,omitempty"`
+
+	// (Attributes) Live health of the targets. The Gateway skips an unhealthy target. The platform value is off. Omit it to use the value of group_defaults, then the platform value. (see below for nested schema)
+	// +kubebuilder:validation:Optional
+	Health *GroupsHealthParameters `json:"health,omitempty" tf:"health,omitempty"`
+
+	// (String) none, conversation, or end_user. Keeps the requests of one conversation or one end user on one target. It applies only while health is on or balance is latency. Omit it to use the value of group_defaults, then the platform value.
+	// `none`, `conversation`, or `end_user`. Keeps the requests of one conversation or one end user on one target. It applies only while `health` is on or `balance` is `latency`. Omit it to use the value of `group_defaults`, then the platform value.
+	// +kubebuilder:validation:Optional
+	SessionAffinity *string `json:"sessionAffinity,omitempty" tf:"session_affinity,omitempty"`
+
+	// (Attributes List) Ordered fallback chain of 1 to 16 targets. The first target serves the request. Each next target serves it when the target before it fails. (see below for nested schema)
+	// +kubebuilder:validation:Optional
+	Targets []TargetsParameters `json:"targets" tf:"targets,omitempty"`
+}
+
+type HealthInitParameters struct {
+
+	// (Number) Error rate, greater than 0 and at most 1, at which a target is degraded. It must be lower than unhealthy_error_rate. The platform value is 0.05.
+	// Error rate, greater than 0 and at most 1, at which a target is degraded. It must be lower than `unhealthy_error_rate`. The platform value is 0.05.
+	DegradedErrorRate *float64 `json:"degradedErrorRate,omitempty" tf:"degraded_error_rate,omitempty"`
+
+	// (Boolean) Whether the circuit breaker is on. With false, set no other attribute.
+	// Whether live health is on. With `false`, set no other attribute.
+	Enabled *bool `json:"enabled,omitempty" tf:"enabled,omitempty"`
+
+	// (Number) Latency ratio, from 1.2 to 10, at which a target counts as slow. The platform value is 2.
+	// Latency ratio, from 1.2 to 10, at which a target counts as slow. The platform value is 2.
+	SlowLatencyRatio *float64 `json:"slowLatencyRatio,omitempty" tf:"slow_latency_ratio,omitempty"`
+
+	// (Number) Error rate, greater than 0 and at most 1, at which a target is unhealthy. The platform value is 0.25.
+	// Error rate, greater than 0 and at most 1, at which a target is unhealthy. The platform value is 0.25.
+	UnhealthyErrorRate *float64 `json:"unhealthyErrorRate,omitempty" tf:"unhealthy_error_rate,omitempty"`
+}
+
+type HealthObservation struct {
+
+	// (Number) Error rate, greater than 0 and at most 1, at which a target is degraded. It must be lower than unhealthy_error_rate. The platform value is 0.05.
+	// Error rate, greater than 0 and at most 1, at which a target is degraded. It must be lower than `unhealthy_error_rate`. The platform value is 0.05.
+	DegradedErrorRate *float64 `json:"degradedErrorRate,omitempty" tf:"degraded_error_rate,omitempty"`
+
+	// (Boolean) Whether the circuit breaker is on. With false, set no other attribute.
+	// Whether live health is on. With `false`, set no other attribute.
+	Enabled *bool `json:"enabled,omitempty" tf:"enabled,omitempty"`
+
+	// (Number) Latency ratio, from 1.2 to 10, at which a target counts as slow. The platform value is 2.
+	// Latency ratio, from 1.2 to 10, at which a target counts as slow. The platform value is 2.
+	SlowLatencyRatio *float64 `json:"slowLatencyRatio,omitempty" tf:"slow_latency_ratio,omitempty"`
+
+	// (Number) Error rate, greater than 0 and at most 1, at which a target is unhealthy. The platform value is 0.25.
+	// Error rate, greater than 0 and at most 1, at which a target is unhealthy. The platform value is 0.25.
+	UnhealthyErrorRate *float64 `json:"unhealthyErrorRate,omitempty" tf:"unhealthy_error_rate,omitempty"`
+}
+
+type HealthParameters struct {
+
+	// (Number) Error rate, greater than 0 and at most 1, at which a target is degraded. It must be lower than unhealthy_error_rate. The platform value is 0.05.
+	// Error rate, greater than 0 and at most 1, at which a target is degraded. It must be lower than `unhealthy_error_rate`. The platform value is 0.05.
+	// +kubebuilder:validation:Optional
+	DegradedErrorRate *float64 `json:"degradedErrorRate,omitempty" tf:"degraded_error_rate,omitempty"`
+
+	// (Boolean) Whether the circuit breaker is on. With false, set no other attribute.
+	// Whether live health is on. With `false`, set no other attribute.
+	// +kubebuilder:validation:Optional
+	Enabled *bool `json:"enabled" tf:"enabled,omitempty"`
+
+	// (Number) Latency ratio, from 1.2 to 10, at which a target counts as slow. The platform value is 2.
+	// Latency ratio, from 1.2 to 10, at which a target counts as slow. The platform value is 2.
+	// +kubebuilder:validation:Optional
+	SlowLatencyRatio *float64 `json:"slowLatencyRatio,omitempty" tf:"slow_latency_ratio,omitempty"`
+
+	// (Number) Error rate, greater than 0 and at most 1, at which a target is unhealthy. The platform value is 0.25.
+	// Error rate, greater than 0 and at most 1, at which a target is unhealthy. The platform value is 0.25.
+	// +kubebuilder:validation:Optional
+	UnhealthyErrorRate *float64 `json:"unhealthyErrorRate,omitempty" tf:"unhealthy_error_rate,omitempty"`
 }
 
 type ProvidersInitParameters struct {
@@ -126,6 +487,167 @@ type ProvidersParameters struct {
 	Weight *float64 `json:"weight,omitempty" tf:"weight,omitempty"`
 }
 
+type RoutingInitParameters struct {
+
+	// (String) Key of groups that serves a request that no rule matches. Omit it to let the endpoint providers serve such a request by priority and weight.
+	// Key of `groups` that serves a request that no rule matches. Omit it to let the endpoint providers serve such a request by `priority` and `weight`.
+	Default *string `json:"default,omitempty" tf:"default,omitempty"`
+
+	// ai-gateway-routing header, which names the strategy, rule, group, and reason. Every key holder on the endpoint can read it. Defaults to false.
+	// Whether each routed response carries the `pydantic-ai-gateway-routing` header, which names the strategy, rule, group, and reason. Every key holder on the endpoint can read it. Defaults to `false`.
+	ExposeDecision *bool `json:"exposeDecision,omitempty" tf:"expose_decision,omitempty"`
+
+	// (Attributes) Routing options that each group uses unless the group sets its own. (see below for nested schema)
+	GroupDefaults *GroupDefaultsInitParameters `json:"groupDefaults,omitempty" tf:"group_defaults,omitempty"`
+
+	// (Attributes Map) Target groups by group ID. A group ID starts with a lowercase letter and has at most 64 lowercase letters, digits, underscores, or hyphens. A changed policy has at most 16 groups. A policy that an older Logfire editor saved can read as more groups, and the provider keeps it while routing stays unchanged. (see below for nested schema)
+	Groups map[string]GroupsInitParameters `json:"groups,omitempty" tf:"groups,omitempty"`
+
+	// (Attributes List) Ordered list of at most 32 rules. The first rule whose when matches selects its group. Omit it for a policy without rules. (see below for nested schema)
+	Rules []RulesInitParameters `json:"rules,omitempty" tf:"rules,omitempty"`
+
+	// (String) Routing strategy. The only value is smart, which routes by CEL rules.
+	// Routing strategy. The only value is `smart`, which routes by CEL rules.
+	Strategy *string `json:"strategy,omitempty" tf:"strategy,omitempty"`
+}
+
+type RoutingObservation struct {
+
+	// (String) Key of groups that serves a request that no rule matches. Omit it to let the endpoint providers serve such a request by priority and weight.
+	// Key of `groups` that serves a request that no rule matches. Omit it to let the endpoint providers serve such a request by `priority` and `weight`.
+	Default *string `json:"default,omitempty" tf:"default,omitempty"`
+
+	// ai-gateway-routing header, which names the strategy, rule, group, and reason. Every key holder on the endpoint can read it. Defaults to false.
+	// Whether each routed response carries the `pydantic-ai-gateway-routing` header, which names the strategy, rule, group, and reason. Every key holder on the endpoint can read it. Defaults to `false`.
+	ExposeDecision *bool `json:"exposeDecision,omitempty" tf:"expose_decision,omitempty"`
+
+	// (Attributes) Routing options that each group uses unless the group sets its own. (see below for nested schema)
+	GroupDefaults *GroupDefaultsObservation `json:"groupDefaults,omitempty" tf:"group_defaults,omitempty"`
+
+	// (Attributes Map) Target groups by group ID. A group ID starts with a lowercase letter and has at most 64 lowercase letters, digits, underscores, or hyphens. A changed policy has at most 16 groups. A policy that an older Logfire editor saved can read as more groups, and the provider keeps it while routing stays unchanged. (see below for nested schema)
+	Groups map[string]GroupsObservation `json:"groups,omitempty" tf:"groups,omitempty"`
+
+	// (Attributes List) Ordered list of at most 32 rules. The first rule whose when matches selects its group. Omit it for a policy without rules. (see below for nested schema)
+	Rules []RulesObservation `json:"rules,omitempty" tf:"rules,omitempty"`
+
+	// (String) Routing strategy. The only value is smart, which routes by CEL rules.
+	// Routing strategy. The only value is `smart`, which routes by CEL rules.
+	Strategy *string `json:"strategy,omitempty" tf:"strategy,omitempty"`
+}
+
+type RoutingParameters struct {
+
+	// (String) Key of groups that serves a request that no rule matches. Omit it to let the endpoint providers serve such a request by priority and weight.
+	// Key of `groups` that serves a request that no rule matches. Omit it to let the endpoint providers serve such a request by `priority` and `weight`.
+	// +kubebuilder:validation:Optional
+	Default *string `json:"default,omitempty" tf:"default,omitempty"`
+
+	// ai-gateway-routing header, which names the strategy, rule, group, and reason. Every key holder on the endpoint can read it. Defaults to false.
+	// Whether each routed response carries the `pydantic-ai-gateway-routing` header, which names the strategy, rule, group, and reason. Every key holder on the endpoint can read it. Defaults to `false`.
+	// +kubebuilder:validation:Optional
+	ExposeDecision *bool `json:"exposeDecision,omitempty" tf:"expose_decision,omitempty"`
+
+	// (Attributes) Routing options that each group uses unless the group sets its own. (see below for nested schema)
+	// +kubebuilder:validation:Optional
+	GroupDefaults *GroupDefaultsParameters `json:"groupDefaults,omitempty" tf:"group_defaults,omitempty"`
+
+	// (Attributes Map) Target groups by group ID. A group ID starts with a lowercase letter and has at most 64 lowercase letters, digits, underscores, or hyphens. A changed policy has at most 16 groups. A policy that an older Logfire editor saved can read as more groups, and the provider keeps it while routing stays unchanged. (see below for nested schema)
+	// +kubebuilder:validation:Optional
+	Groups map[string]GroupsParameters `json:"groups" tf:"groups,omitempty"`
+
+	// (Attributes List) Ordered list of at most 32 rules. The first rule whose when matches selects its group. Omit it for a policy without rules. (see below for nested schema)
+	// +kubebuilder:validation:Optional
+	Rules []RulesParameters `json:"rules,omitempty" tf:"rules,omitempty"`
+
+	// (String) Routing strategy. The only value is smart, which routes by CEL rules.
+	// Routing strategy. The only value is `smart`, which routes by CEL rules.
+	// +kubebuilder:validation:Optional
+	Strategy *string `json:"strategy" tf:"strategy,omitempty"`
+}
+
+type RulesInitParameters struct {
+
+	// (String) Key of groups that serves a matched request.
+	// Key of `groups` that serves a matched request.
+	Group *string `json:"group,omitempty" tf:"group,omitempty"`
+
+	// (String) Endpoint UUID.
+	// Rule ID, unique in the policy. It has the same format as a group ID.
+	ID *string `json:"id,omitempty" tf:"id,omitempty"`
+
+	// 8, for example request.stream. Logfire compiles it at apply time.
+	// CEL expression over the request, at most 4,096 bytes in UTF-8, for example `request.stream`. Logfire compiles it at apply time.
+	When *string `json:"when,omitempty" tf:"when,omitempty"`
+}
+
+type RulesObservation struct {
+
+	// (String) Key of groups that serves a matched request.
+	// Key of `groups` that serves a matched request.
+	Group *string `json:"group,omitempty" tf:"group,omitempty"`
+
+	// (String) Endpoint UUID.
+	// Rule ID, unique in the policy. It has the same format as a group ID.
+	ID *string `json:"id,omitempty" tf:"id,omitempty"`
+
+	// 8, for example request.stream. Logfire compiles it at apply time.
+	// CEL expression over the request, at most 4,096 bytes in UTF-8, for example `request.stream`. Logfire compiles it at apply time.
+	When *string `json:"when,omitempty" tf:"when,omitempty"`
+}
+
+type RulesParameters struct {
+
+	// (String) Key of groups that serves a matched request.
+	// Key of `groups` that serves a matched request.
+	// +kubebuilder:validation:Optional
+	Group *string `json:"group" tf:"group,omitempty"`
+
+	// (String) Endpoint UUID.
+	// Rule ID, unique in the policy. It has the same format as a group ID.
+	// +kubebuilder:validation:Optional
+	ID *string `json:"id" tf:"id,omitempty"`
+
+	// 8, for example request.stream. Logfire compiles it at apply time.
+	// CEL expression over the request, at most 4,096 bytes in UTF-8, for example `request.stream`. Logfire compiles it at apply time.
+	// +kubebuilder:validation:Optional
+	When *string `json:"when" tf:"when,omitempty"`
+}
+
+type TargetsInitParameters struct {
+
+	// 16 code units. Omit it to send the model of the request. Logfire does not check the name.
+	// Model that this target sends, at most 256 UTF-16 code units. Omit it to send the model of the request. Logfire does not check the name.
+	Model *string `json:"model,omitempty" tf:"model,omitempty"`
+
+	// (String) UUID of a logfire_gateway_provider in the same organization.
+	// UUID of an active entry of `providers`. The plan fails when the provider is not listed or has `active = false`.
+	ProviderID *string `json:"providerId,omitempty" tf:"provider_id,omitempty"`
+}
+
+type TargetsObservation struct {
+
+	// 16 code units. Omit it to send the model of the request. Logfire does not check the name.
+	// Model that this target sends, at most 256 UTF-16 code units. Omit it to send the model of the request. Logfire does not check the name.
+	Model *string `json:"model,omitempty" tf:"model,omitempty"`
+
+	// (String) UUID of a logfire_gateway_provider in the same organization.
+	// UUID of an active entry of `providers`. The plan fails when the provider is not listed or has `active = false`.
+	ProviderID *string `json:"providerId,omitempty" tf:"provider_id,omitempty"`
+}
+
+type TargetsParameters struct {
+
+	// 16 code units. Omit it to send the model of the request. Logfire does not check the name.
+	// Model that this target sends, at most 256 UTF-16 code units. Omit it to send the model of the request. Logfire does not check the name.
+	// +kubebuilder:validation:Optional
+	Model *string `json:"model,omitempty" tf:"model,omitempty"`
+
+	// (String) UUID of a logfire_gateway_provider in the same organization.
+	// UUID of an active entry of `providers`. The plan fails when the provider is not listed or has `active = false`.
+	// +kubebuilder:validation:Optional
+	ProviderID *string `json:"providerId" tf:"provider_id,omitempty"`
+}
+
 // EndpointSpec defines the desired state of Endpoint
 type EndpointSpec struct {
 	v1.ResourceSpec `json:",inline"`
@@ -153,7 +675,7 @@ type EndpointStatus struct {
 // +kubebuilder:subresource:status
 // +kubebuilder:storageversion
 
-// Endpoint is the Schema for the Endpoints API. Manages an organization-owned AI Gateway endpoint and the providers it routes to. Requires Growth, Enterprise Cloud, or self-hosted and a token with organization:read_gateway and organization:write_gateway scopes (organization:read and organization:write are also accepted). Endpoints that use built-in providers or more than 100 providers are not supported. Import accepts the endpoint UUID or its organization-unique slug.
+// Endpoint is the Schema for the Endpoints API. Manages an organization-owned AI Gateway endpoint and the providers it routes to. Requires Growth, Enterprise Cloud, or self-hosted and a token with organization:read_gateway and organization:write_gateway scopes (organization:read and organization:write are also accepted). Endpoints that use built-in providers or more than 100 providers are not supported. Setting routing is in Early Access on Logfire Cloud (disabled on self-hosted instances) and requires the Gateway routing API on the plan and Smart routing enabled for the organization. Import accepts the endpoint UUID or its organization-unique slug.
 // +kubebuilder:printcolumn:name="SYNCED",type="string",JSONPath=".status.conditions[?(@.type=='Synced')].status"
 // +kubebuilder:printcolumn:name="READY",type="string",JSONPath=".status.conditions[?(@.type=='Ready')].status"
 // +kubebuilder:printcolumn:name="EXTERNAL-NAME",type="string",JSONPath=".metadata.annotations.crossplane\\.io/external-name"

@@ -7,5 +7,6 @@
   "logfire_gateway_spending_limits",
   "logfire_project",
   "logfire_read_token",
+  "logfire_trust_policy",
   "logfire_write_token"
 ]
