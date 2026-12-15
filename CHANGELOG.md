@@ -1,6 +1,6 @@
 # Changelog
 
-## (unreleased)
+## v0.4.0 (2026-12-15)
 
 BREAKING CHANGES:
 

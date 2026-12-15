@@ -43,7 +43,7 @@ kind: Provider
 metadata:
   name: provider-upjet-logfire
 spec:
-  package: ghcr.io/pydantic/provider-upjet-logfire:v0.3.0
+  package: ghcr.io/pydantic/provider-upjet-logfire:v0.4.0
 ```
 
 ## Credentials
